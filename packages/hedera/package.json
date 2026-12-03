@@ -16,6 +16,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@hiero-ledger/sdk": "^2.91.0",
     "@wagewright/core": "workspace:*"
   }
 }
