@@ -1,0 +1,6 @@
+packages:
+  - "apps/*"
+  - "services/*"
+  - "agents/*"
+  - "packages/*"
+  - "scripts"
