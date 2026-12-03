@@ -47,4 +47,26 @@ Hedera Consensus Service (board, registry and books topics), USDC on Hedera Toke
 
 ## Run locally
 
-Setup steps arrive with milestone 2. Copy `.env.example` to `.env` and fill in your Hedera testnet operator account.
+Needs Node 22 and pnpm.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm build
+pnpm dev          # web app on http://localhost:3000
+```
+
+Hedera account setup arrives with milestone 2.
+
+## Repo layout
+
+| Folder               | What it is                                             |
+| -------------------- | ------------------------------------------------------ |
+| `apps/web`           | Next.js web app (design A)                             |
+| `services/board`     | Auctioneer, escrow and board API                       |
+| `services/gateway`   | x402 model gateway: every model call is paid for first |
+| `agents/hashtender`  | The main agent                                         |
+| `agents/specialists` | Ledger Auditor, x402 Tester, README Reviewer           |
+| `packages/core`      | Shared config, types and schemas                       |
+| `packages/hedera`    | Hedera network, mirror node and HashScan helpers       |
+| `scripts`            | Setup and demo scripts                                 |

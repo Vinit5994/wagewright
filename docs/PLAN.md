@@ -6,7 +6,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 ## Progress
 
 - [x] M0 Plan, architecture and design system
-- [ ] M1 Monorepo scaffold
+- [x] M1 Monorepo scaffold
 - [ ] M2 Hedera accounts, topics and messages
 - [ ] M3 Model gateway: the agent pays for its own inference
 - [ ] M4 Auctioneer (30 s sealed auction)
@@ -85,6 +85,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 - `.env` loading and a typed config module.
 
 **Done when:** `pnpm build` passes and `pnpm dev` shows the empty web app in design A.
+
+**Done (Dec 4):** workspace with 8 packages, typed `.env` config, mirror node and HashScan helpers, service and agent skeletons, Next.js app with the design A header, landing hero and page stubs. `pnpm build` and `pnpm lint` pass. TypeScript is pinned to 6.0 because the linter doesn't support 7 yet.
 
 ## M2 Hedera accounts, topics and messages
 
