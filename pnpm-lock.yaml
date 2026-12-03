@@ -33,21 +33,21 @@ importers:
         specifier: ^8.74.0
         version: 8.74.0(eslint@10.16.0)(typescript@6.0.3)
 
-  agents/hashtender:
+  agents/specialists:
     dependencies:
-      '@hashtender/core':
+      '@wagewright/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@hashtender/hedera':
+      '@wagewright/hedera':
         specifier: workspace:*
         version: link:../../packages/hedera
 
-  agents/specialists:
+  agents/wagewright:
     dependencies:
-      '@hashtender/core':
+      '@wagewright/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@hashtender/hedera':
+      '@wagewright/hedera':
         specifier: workspace:*
         version: link:../../packages/hedera
 
@@ -81,34 +81,34 @@ importers:
 
   packages/hedera:
     dependencies:
-      '@hashtender/core':
+      '@wagewright/core':
         specifier: workspace:*
         version: link:../core
 
   scripts:
     dependencies:
-      '@hashtender/core':
+      '@wagewright/core':
         specifier: workspace:*
         version: link:../packages/core
-      '@hashtender/hedera':
+      '@wagewright/hedera':
         specifier: workspace:*
         version: link:../packages/hedera
 
   services/board:
     dependencies:
-      '@hashtender/core':
+      '@wagewright/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@hashtender/hedera':
+      '@wagewright/hedera':
         specifier: workspace:*
         version: link:../../packages/hedera
 
   services/gateway:
     dependencies:
-      '@hashtender/core':
+      '@wagewright/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@hashtender/hedera':
+      '@wagewright/hedera':
         specifier: workspace:*
         version: link:../../packages/hedera
 

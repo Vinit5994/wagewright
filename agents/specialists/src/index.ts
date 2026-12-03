@@ -1,5 +1,5 @@
-import { loadConfig } from "@hashtender/core";
-import { hashscan, networkInfo } from "@hashtender/hedera";
+import { loadConfig } from "@wagewright/core";
+import { hashscan, networkInfo } from "@wagewright/hedera";
 
 // Specialists: Ledger Auditor, x402 Tester, README Reviewer.
 // Each does one kind of job for a fixed fee. Built in M7.

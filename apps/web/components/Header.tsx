@@ -41,7 +41,7 @@ export function Header() {
         }}
       >
         <Logo />
-        Hashtender
+        Wagewright
       </Link>
       <nav aria-label="Main" style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
         {NAV.map((item) => (

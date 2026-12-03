@@ -1,5 +1,5 @@
 {
-  "name": "hashtender",
+  "name": "wagewright",
   "private": true,
   "type": "module",
   "description": "An AI agent on Hedera that runs its own business",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "pnpm -r build",
-    "dev": "pnpm --filter @hashtender/web dev",
+    "dev": "pnpm --filter @wagewright/web dev",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",

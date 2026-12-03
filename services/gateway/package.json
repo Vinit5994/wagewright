@@ -1,5 +1,5 @@
 {
-  "name": "@hashtender/gateway",
+  "name": "@wagewright/gateway",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@hashtender/core": "workspace:*",
-    "@hashtender/hedera": "workspace:*"
+    "@wagewright/core": "workspace:*",
+    "@wagewright/hedera": "workspace:*"
   }
 }

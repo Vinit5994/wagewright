@@ -1,5 +1,5 @@
-import { loadConfig } from "@hashtender/core";
-import { hashscan, networkInfo } from "@hashtender/hedera";
+import { loadConfig } from "@wagewright/core";
+import { hashscan, networkInfo } from "@wagewright/hedera";
 
 // Setup and demo scripts.
 // Creates accounts and topics on testnet. Built in M2.

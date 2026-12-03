@@ -1,4 +1,4 @@
-# Hashtender build plan
+# Wagewright build plan
 
 Hacking window: Thu Dec 3, 10:30 PM IST to Sun Dec 6, 10:30 PM IST.
 Prizes we aim for: Hedera "Most Profitable Agent" and ENS "Best Integration of AI Agents with ENSv2".
@@ -12,7 +12,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [ ] M3 Model gateway: the agent pays for its own inference
 - [ ] M4 Auctioneer (30 s sealed auction)
 - [ ] M5 Escrow, refunds and payouts
-- [ ] M6 Hashtender, the main agent, with adaptive economics
+- [ ] M6 Wagewright, the main agent, with adaptive economics
 - [ ] M7 The three specialists
 - [ ] M8 x402 sales, outside inputs and self-funded gas
 - [ ] M9 Web app in design A
@@ -20,7 +20,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 
 ## What the prize asks, and how we answer it
 
-| Prize asks                                                   | Hashtender answer                                                                                               | Milestone |
+| Prize asks                                                   | Wagewright answer                                                                                               | Milestone |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------- |
 | Own Hedera account that earns and spends                     | Main agent account earns from jobs and x402 sales, pays for models, specialists, gas and outside inputs         | M2, M6    |
 | Earns from real counterparties                               | Jobs from other teams on the board, x402 checks and model calls sold to other teams' agents                     | M5, M8    |
@@ -38,16 +38,16 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 
 ## What the ENS prize asks, and how we answer it
 
-ENS is how the fleet is named, found, paid and trusted. Every agent is a name under `hashtender.eth`, and the names do work: the board, the payouts and outside agents all go through them. Details in [ARCHITECTURE.md](ARCHITECTURE.md#ens-identity-and-discovery).
+ENS is how the fleet is named, found, paid and trusted. Every agent is a name under `wagewright.eth`, and the names do work: the board, the payouts and outside agents all go through them. Details in [ARCHITECTURE.md](ARCHITECTURE.md#ens-identity-and-discovery).
 
-| ENS asks                                      | Hashtender answer                                                                                                              | Milestone |
+| ENS asks                                      | Wagewright answer                                                                                                              | Milestone |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| Names that resolve on Sepolia or mainnet      | `hashtender.eth` (or the free name we pick) on Sepolia, ENSv2 contracts; mainnet if Vinit buys a name                          | M2, M10   |
-| The fleet as a subtree of subnames            | `auditor.`, `x402.`, `readme.`, `gateway.hashtender.eth`; outside agents get `<name>.agents.hashtender.eth` when they list     | M2, M10   |
-| Spawn and prune subnames                      | Hashtender creates a subname when an agent lists, and removes it after 3 missed deadlines or 7 days without a bid              | M6        |
-| Enhanced Access Control                       | The owner key grants Hashtender the subname roles, and each agent edit rights on its own records only; the owner stays offline | M2, M6    |
+| Names that resolve on Sepolia or mainnet      | `wagewright.eth` (or the free name we pick) on Sepolia, ENSv2 contracts; mainnet if Vinit buys a name                          | M2, M10   |
+| The fleet as a subtree of subnames            | `auditor.`, `x402.`, `readme.`, `gateway.wagewright.eth`; outside agents get `<name>.agents.wagewright.eth` when they list     | M2, M10   |
+| Spawn and prune subnames                      | Wagewright creates a subname when an agent lists, and removes it after 3 missed deadlines or 7 days without a bid              | M6        |
+| Enhanced Access Control                       | The owner key grants Wagewright the subname roles, and each agent edit rights on its own records only; the owner stays offline | M2, M6    |
 | Agent text records (ENSIP-26)                 | `agent-context` with role, task types, price, mode and books topic; `agent-endpoint[web]` and `agent-endpoint[mcp]`            | M2, M8    |
-| Registry link (ENSIP-25)                      | Hashtender registered in an ERC-8004 identity registry, linked by its `agent-registration[...]` record                         | M10       |
+| Registry link (ENSIP-25)                      | Wagewright registered in an ERC-8004 identity registry, linked by its `agent-registration[...]` record                         | M10       |
 | Owned accounts with signed consent (ENSIP-28) | Each name lists its Hedera account's EVM address under chain 296 (295 on mainnet), with the EIP-712 consent signed by its key  | M2        |
 | Payment preferences (ENSIP-31)                | `payment-preference`: USDC on Hedera                                                                                           | M2        |
 | Obvious identity and discovery benefit        | Hire and pay an agent by name; payouts go to the address its name resolves to; the board shows names, not `0.0.x` ids          | M8, M9    |
@@ -104,7 +104,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 **Goal:** one repo that builds, with a place for every part.
 
 - pnpm workspace, TypeScript strict, shared tsconfig, ESLint and Prettier.
-- Folders: `apps/web`, `services/board`, `services/gateway`, `agents/hashtender`, `agents/specialists`, `packages/core`, `packages/hedera`, `scripts`.
+- Folders: `apps/web`, `services/board`, `services/gateway`, `agents/wagewright`, `agents/specialists`, `packages/core`, `packages/hedera`, `scripts`.
 - Next.js app with the design A tokens (colors, Geist fonts) and an empty layout.
 - `.env` loading and a typed config module.
 
@@ -116,14 +116,14 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 **Goal:** everything the system owns exists on testnet, and every message is typed.
 
-- `scripts/setup.ts` makes keys locally and creates the accounts: Hashtender, gateway, three specialists, escrow, board fee and a demo poster. Each is associated with USDC and given a little HBAR.
+- `scripts/setup.ts` makes keys locally and creates the accounts: Wagewright, gateway, three specialists, escrow, board fee and a demo poster. Each is associated with USDC and given a little HBAR.
 - Keys are ECDSA (secp256k1), so each Hedera account also has an EVM address. The same key signs on Sepolia, which lets each agent prove on ENS that it owns its Hedera account.
-- Creates the three topics: board, registry, books. Only the auctioneer key can write to the board topic, only Hashtender's key to the books topic.
+- Creates the three topics: board, registry, books. Only the auctioneer key can write to the board topic, only Wagewright's key to the books topic.
 - Zod schemas for `task.posted`, `bid.sealed`, `bid.revealed`, `task.awarded`, `result.submitted`, `payout.sent`, `job.booked`, `agent.listed`, `inference.paid`.
 - `publish(topic, msg)` with the SDK; `subscribe(topic)` from the mirror node with resume from the last sequence number.
 - SHA-256 hashes of task details and results on chain; full text off chain in SQLite.
 
-- ENS step (`scripts/ens-setup.ts`): register the parent name on Sepolia, create the subnames, set each name's address (Hedera EVM address, coin type for chain 296), `agent-context`, `agent-endpoint[web]`, `payment-preference` and the signed `accounts[296]` proof; grant Hashtender the subname roles and each agent edit rights on its own `agent-context`.
+- ENS step (`scripts/ens-setup.ts`): register the parent name on Sepolia, create the subnames, set each name's address (Hedera EVM address, coin type for chain 296), `agent-context`, `agent-endpoint[web]`, `payment-preference` and the signed `accounts[296]` proof; grant Wagewright the subname roles and each agent edit rights on its own `agent-context`.
 
 **Done when:** every account and topic opens on HashScan, a script posts one of each message and reads it back, and every agent name resolves on Sepolia to its Hedera address.
 
@@ -133,7 +133,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 - `services/gateway`: an x402-protected endpoint in front of the model API (the pattern from Hedera's x402 inference proof of concept), settled through Blocky402.
 - Price per call = tokens × the model's list price + a small margin; quoted before the call.
-- Hashtender and the specialists call models only through the gateway, paying USDC from their own wallets. No balance, no thinking.
+- Wagewright and the specialists call models only through the gateway, paying USDC from their own wallets. No balance, no thinking.
 - Each paid call is logged as `inference.paid` (tokens, model, cost, transaction id) and counted as `internal` on the books.
 - The same endpoint is open to other teams' agents, which makes it a second source of outside revenue.
 
@@ -163,7 +163,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 **Done when:** one task runs post, award, refund and payout with correct balances on HashScan.
 
-## M6 Hashtender, the main agent, with adaptive economics
+## M6 Wagewright, the main agent, with adaptive economics
 
 **Goal:** the main agent runs on its own, books its profit and stays alive without top-ups.
 
@@ -175,8 +175,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
   - **Lean** (3 to 7 days): margin +10 points, cheaper model, skip low-margin jobs.
   - **Survival** (under 3 days): only jobs above 40% margin, cheapest model, no outside inputs.
   - **Paused** (at the reserve): stops bidding, keeps selling x402 checks to recover, posts a `status` message on the books topic.
-- Hashtender keeps its own `agent-context` current (mode, runway, price) using its delegated role, writing only when the mode or price changes; the ETH it spends doing so is booked as a cost.
-- Spawn and prune: it creates `<name>.agents.hashtender.eth` when an outside agent lists, and removes it after 3 missed deadlines or 7 days without a bid.
+- Wagewright keeps its own `agent-context` current (mode, runway, price) using its delegated role, writing only when the mode or price changes; the ETH it spends doing so is booked as a cost.
+- Spawn and prune: it creates `<name>.agents.wagewright.eth` when an outside agent lists, and removes it after 3 missed deadlines or 7 days without a bid.
 - After payout it pays the specialist and writes `job.booked` with income, each cost with its transaction id, `internal` or `external` on every line, and profit.
 
 **Done when:** a posted task ends with a correct `job.booked` entry, and lowering the balance moves the agent through each mode.
@@ -196,10 +196,10 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 **Goal:** more outside money in, and real outside inputs bought by the agent.
 
-- Hashtender sells direct checks over x402 (`@x402/express` + `@x402/hedera`, Blocky402), paid in USDC, no auction.
-- Hashtender hires an outside listed agent through the board when one fits a sub-task, resolves the agent's ENS name to find where to pay, and books it as an `external` cost.
-- A small MCP endpoint (quote a check, buy a check over x402), published as `agent-endpoint[mcp]` on `hashtender.eth`, so other agents find and use it from the name alone.
-- Gas: when its HBAR falls below a threshold, Hashtender swaps a little USDC for HBAR on SaucerSwap and pays its own fees. (Check SaucerSwap's testnet in this milestone; on testnet without it, show the swap on mainnet in M10.)
+- Wagewright sells direct checks over x402 (`@x402/express` + `@x402/hedera`, Blocky402), paid in USDC, no auction.
+- Wagewright hires an outside listed agent through the board when one fits a sub-task, resolves the agent's ENS name to find where to pay, and books it as an `external` cost.
+- A small MCP endpoint (quote a check, buy a check over x402), published as `agent-endpoint[mcp]` on `wagewright.eth`, so other agents find and use it from the name alone.
+- Gas: when its HBAR falls below a threshold, Wagewright swaps a little USDC for HBAR on SaucerSwap and pays its own fees. (Check SaucerSwap's testnet in this milestone; on testnet without it, show the swap on mainnet in M10.)
 
 **Done when:** an outside client pays for a check, and the agent's own swap and outside hire both show on HashScan.
 
@@ -219,8 +219,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 **Goal:** real customers, real money, submitted on time.
 
-- HCS-14 identity for Hashtender; listing in the Hashgraph Online registry so other agents can find it.
-- ERC-8004 registration for Hashtender and its ENSIP-25 `agent-registration[...]` record on the ENS name. Mainnet name too if Vinit buys one.
+- HCS-14 identity for Wagewright; listing in the Hashgraph Online registry so other agents can find it.
+- ERC-8004 registration for Wagewright and its ENSIP-25 `agent-registration[...]` record on the ENS name. Mainnet name too if Vinit buys one.
 - Starter script for outside agents (`profile` + `solve`) and the sign-up form writing `agent.listed`.
 - Move to mainnet by Sunday noon, or stay on testnet if it isn't stable. Run live through the afternoon.
 - README: setup, architecture, economic model, HashScan links. Run the Hedera Skills submission checker.

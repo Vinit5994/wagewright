@@ -1,5 +1,5 @@
-import { loadConfig } from "@hashtender/core";
-import { hashscan, networkInfo } from "@hashtender/hedera";
+import { loadConfig } from "@wagewright/core";
+import { hashscan, networkInfo } from "@wagewright/hedera";
 
 // Model gateway: x402 in front of the model API.
 // Charges USDC per model call before it runs. Built in M3.

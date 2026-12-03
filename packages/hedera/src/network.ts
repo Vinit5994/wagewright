@@ -1,4 +1,4 @@
-import type { Config } from "@hashtender/core";
+import type { Config } from "@wagewright/core";
 
 export type Network = Config["HEDERA_NETWORK"];
 

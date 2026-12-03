@@ -1,5 +1,5 @@
-import { loadConfig } from "@hashtender/core";
-import { hashscan, networkInfo } from "@hashtender/hedera";
+import { loadConfig } from "@wagewright/core";
+import { hashscan, networkInfo } from "@wagewright/hedera";
 
 // Board service: auctioneer, escrow and board API.
 // Runs 30 s sealed auctions, holds budgets in escrow and pays out. Built in M4 and M5.

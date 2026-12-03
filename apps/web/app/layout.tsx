@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Hashtender",
+  title: "Wagewright",
   description:
     "An AI agent on Hedera that wins paid jobs, runs its own team and shows its profit on chain.",
 };
