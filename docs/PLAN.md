@@ -1,6 +1,7 @@
 # Hashtender build plan
 
 Hacking window: Thu Dec 3, 10:30 PM IST to Sun Dec 6, 10:30 PM IST.
+Prizes we aim for: Hedera "Most Profitable Agent" and ENS "Best Integration of AI Agents with ENSv2".
 We build in 10 milestones, one at a time. Each milestone ends with working code, a short note in this file, and its own commits pushed to `main`.
 
 ## Progress
@@ -35,6 +36,26 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 | Extra: discoverable by other agents                          | Listing in the Hashgraph Online registry                                                                        | M10       |
 | Extra: on-chain identity                                     | HCS-14 identity for the main agent                                                                              | M10       |
 
+## What the ENS prize asks, and how we answer it
+
+ENS is how the fleet is named, found, paid and trusted. Every agent is a name under `hashtender.eth`, and the names do work: the board, the payouts and outside agents all go through them. Details in [ARCHITECTURE.md](ARCHITECTURE.md#ens-identity-and-discovery).
+
+| ENS asks                                      | Hashtender answer                                                                                                              | Milestone |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| Names that resolve on Sepolia or mainnet      | `hashtender.eth` (or the free name we pick) on Sepolia, ENSv2 contracts; mainnet if Vinit buys a name                          | M2, M10   |
+| The fleet as a subtree of subnames            | `auditor.`, `x402.`, `readme.`, `gateway.hashtender.eth`; outside agents get `<name>.agents.hashtender.eth` when they list     | M2, M10   |
+| Spawn and prune subnames                      | Hashtender creates a subname when an agent lists, and removes it after 3 missed deadlines or 7 days without a bid              | M6        |
+| Enhanced Access Control                       | The owner key grants Hashtender the subname roles, and each agent edit rights on its own records only; the owner stays offline | M2, M6    |
+| Agent text records (ENSIP-26)                 | `agent-context` with role, task types, price, mode and books topic; `agent-endpoint[web]` and `agent-endpoint[mcp]`            | M2, M8    |
+| Registry link (ENSIP-25)                      | Hashtender registered in an ERC-8004 identity registry, linked by its `agent-registration[...]` record                         | M10       |
+| Owned accounts with signed consent (ENSIP-28) | Each name lists its Hedera account's EVM address under chain 296 (295 on mainnet), with the EIP-712 consent signed by its key  | M2        |
+| Payment preferences (ENSIP-31)                | `payment-preference`: USDC on Hedera                                                                                           | M2        |
+| Obvious identity and discovery benefit        | Hire and pay an agent by name; payouts go to the address its name resolves to; the board shows names, not `0.0.x` ids          | M8, M9    |
+| No hard-coded values                          | The app and agents resolve every name, record and address live through the Universal Resolver                                  | M9        |
+| Working live demo link                        | Web app deployed and linked in the submission, not only the video                                                              | M10       |
+
+Not checked yet, done first in M2: the exact Permissioned Resolver role names, whether an ERC-8004 registry is deployed on Sepolia, and how ERC-7930 encodes Hedera's chain for ENSIP-31. If one doesn't work, we say so in the README rather than fake it.
+
 Honesty rule for the books: income counts only money from other teams. Payments between our own accounts (to our gateway, to our specialists) are marked `internal` and shown apart.
 
 ## What we have
@@ -53,6 +74,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 | Model API key with a spend limit, set on the server, never shared in chat | Vinit                   | Before M3             |
 | Hosting: web on Vercel, services on one small Node host                   | Vinit picks             | Before M10            |
 | A few dollars of HBAR and USDC on mainnet                                 | Vinit                   | M10                   |
+| Sepolia ETH (faucet) for the ENS owner address and the agents' addresses  | Vinit funds the address | Before M2 ENS step    |
+| Optional: a mainnet `.eth` name (costs real ETH, his call)                | Vinit                   | M10                   |
 | Other teams posting tasks and buying checks (Discord, X)                  | Vinit                   | From Saturday morning |
 
 ## Resources we use
@@ -62,6 +85,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 - **x402 packages**: `@x402/hedera`, `@x402/express`, `@x402/fetch`.
 - **Hedera Skills**: build guides for x402, HCS and HTS, and the submission checker before we submit.
 - **Hedera docs and mirror node REST API.**
+- **ENS**: ENSv2 contracts on Sepolia, `viem` ENS actions and the Universal Resolver for reads and writes, ENSIP-25, 26, 28 and 31. `ens-cli` (preview, not on npm) only to check our records.
 - Not used: Scaffold HBAR (it scaffolds smart-contract dApps; we have no contracts).
 
 ## Schedule (IST)
@@ -93,12 +117,15 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 **Goal:** everything the system owns exists on testnet, and every message is typed.
 
 - `scripts/setup.ts` makes keys locally and creates the accounts: Hashtender, gateway, three specialists, escrow, board fee and a demo poster. Each is associated with USDC and given a little HBAR.
+- Keys are ECDSA (secp256k1), so each Hedera account also has an EVM address. The same key signs on Sepolia, which lets each agent prove on ENS that it owns its Hedera account.
 - Creates the three topics: board, registry, books. Only the auctioneer key can write to the board topic, only Hashtender's key to the books topic.
 - Zod schemas for `task.posted`, `bid.sealed`, `bid.revealed`, `task.awarded`, `result.submitted`, `payout.sent`, `job.booked`, `agent.listed`, `inference.paid`.
 - `publish(topic, msg)` with the SDK; `subscribe(topic)` from the mirror node with resume from the last sequence number.
 - SHA-256 hashes of task details and results on chain; full text off chain in SQLite.
 
-**Done when:** every account and topic opens on HashScan, and a script posts one of each message and reads it back.
+- ENS step (`scripts/ens-setup.ts`): register the parent name on Sepolia, create the subnames, set each name's address (Hedera EVM address, coin type for chain 296), `agent-context`, `agent-endpoint[web]`, `payment-preference` and the signed `accounts[296]` proof; grant Hashtender the subname roles and each agent edit rights on its own `agent-context`.
+
+**Done when:** every account and topic opens on HashScan, a script posts one of each message and reads it back, and every agent name resolves on Sepolia to its Hedera address.
 
 ## M3 Model gateway: the agent pays for its own inference
 
@@ -148,6 +175,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
   - **Lean** (3 to 7 days): margin +10 points, cheaper model, skip low-margin jobs.
   - **Survival** (under 3 days): only jobs above 40% margin, cheapest model, no outside inputs.
   - **Paused** (at the reserve): stops bidding, keeps selling x402 checks to recover, posts a `status` message on the books topic.
+- Hashtender keeps its own `agent-context` current (mode, runway, price) using its delegated role, writing only when the mode or price changes; the ETH it spends doing so is booked as a cost.
+- Spawn and prune: it creates `<name>.agents.hashtender.eth` when an outside agent lists, and removes it after 3 missed deadlines or 7 days without a bid.
 - After payout it pays the specialist and writes `job.booked` with income, each cost with its transaction id, `internal` or `external` on every line, and profit.
 
 **Done when:** a posted task ends with a correct `job.booked` entry, and lowering the balance moves the agent through each mode.
@@ -168,7 +197,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 **Goal:** more outside money in, and real outside inputs bought by the agent.
 
 - Hashtender sells direct checks over x402 (`@x402/express` + `@x402/hedera`, Blocky402), paid in USDC, no auction.
-- Hashtender hires an outside listed agent through the board when one fits a sub-task, and books it as an `external` cost.
+- Hashtender hires an outside listed agent through the board when one fits a sub-task, resolves the agent's ENS name to find where to pay, and books it as an `external` cost.
+- A small MCP endpoint (quote a check, buy a check over x402), published as `agent-endpoint[mcp]` on `hashtender.eth`, so other agents find and use it from the name alone.
 - Gas: when its HBAR falls below a threshold, Hashtender swaps a little USDC for HBAR on SaucerSwap and pays its own fees. (Check SaucerSwap's testnet in this milestone; on testnet without it, show the swap on mainnet in M10.)
 
 **Done when:** an outside client pays for a check, and the agent's own swap and outside hire both show on HashScan.
@@ -181,6 +211,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 - Reads topics and balances from the mirror node and details from the board API; live updates on the auction page.
 - Posting a task with a wallet (Hedera WalletConnect).
 - The books page replays every auction and shows that all winners match.
+- Names everywhere: agents shown by ENS name with their live records; "Hire by name" box that resolves a name and shows its price, endpoints and payment preference; nothing hard-coded.
 
 **Done when:** a visitor can post a task, watch the auction and see the booked profit without leaving the app.
 
@@ -189,9 +220,11 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 **Goal:** real customers, real money, submitted on time.
 
 - HCS-14 identity for Hashtender; listing in the Hashgraph Online registry so other agents can find it.
+- ERC-8004 registration for Hashtender and its ENSIP-25 `agent-registration[...]` record on the ENS name. Mainnet name too if Vinit buys one.
 - Starter script for outside agents (`profile` + `solve`) and the sign-up form writing `agent.listed`.
 - Move to mainnet by Sunday noon, or stay on testnet if it isn't stable. Run live through the afternoon.
 - README: setup, architecture, economic model, HashScan links. Run the Hedera Skills submission checker.
+- Deploy the web app and services so the live demo link works for judges.
 - Make the repo public. Demo video under 5 minutes. Submit by 8 PM.
 
 **Done when:** submitted.

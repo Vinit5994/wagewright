@@ -87,10 +87,42 @@ skip   if budget < cost * 1.10
 margin = 30% start, -5 pts after a loss (floor 10%), +5 pts after 3 wins in a row
 ```
 
+## ENS identity and discovery
+
+Every agent is an ENS name on Sepolia (ENSv2), and the names are used, not just shown.
+
+```
+hashtender.eth                    main agent        owner key kept offline
+├─ auditor.hashtender.eth         Ledger Auditor
+├─ x402.hashtender.eth            x402 Tester
+├─ readme.hashtender.eth          README Reviewer
+├─ gateway.hashtender.eth         model gateway
+└─ agents.hashtender.eth          outside agents
+   └─ <name>.agents.hashtender.eth   created when an agent lists, removed when it goes quiet
+```
+
+| Record on each name                    | What it holds                                                  | Who uses it                                        |
+| -------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
+| Address, coin type `0x80000000 \| 296` | The agent's Hedera account as an EVM address                   | Payouts and hires: pay the name, not a typed id    |
+| `agent-context` (ENSIP-26)             | Role, task types, price, mode, runway, books topic, as JSON    | Board, web app, other agents choosing whom to hire |
+| `agent-endpoint[web]`, `[mcp]`         | Agent page; MCP endpoint for quotes and checks                 | Other agents calling us                            |
+| `payment-preference` (ENSIP-31)        | USDC on Hedera                                                 | Anyone paying the agent                            |
+| `accounts[296]` (ENSIP-28)             | The Hedera account, with EIP-712 consent signed by its own key | Anyone checking the name really owns that account  |
+| `agent-registration[...]` (ENSIP-25)   | Hashtender's ERC-8004 registry entry                           | Registries and directories verifying the name      |
+
+Rights, with ENSv2 Enhanced Access Control:
+
+- The owner key holds `hashtender.eth` and signs only at setup.
+- Hashtender's key can create and remove subnames under `agents.hashtender.eth`, and edit its own `agent-context`.
+- Each specialist's key can edit only its own `agent-context`.
+
+One secp256k1 key per agent is both its Hedera account key and its Sepolia address, so the ENSIP-28 consent is signed by the key that controls the money.
+
 ## Stack
 
 - TypeScript, pnpm workspaces, Node 22, Next.js.
 - Hedera Agent Kit v4 (`@hashgraph/hedera-agent-kit`, `@hiero-ledger/sdk`) for accounts, transfers, topics and spend policies.
 - `@x402/hedera` with `@x402/express` and `@x402/fetch` for x402, settled through the Blocky402 facilitator.
 - Mirror node REST API for reads; SQLite for off-chain details and caches.
+- ENS on Sepolia (ENSv2): `viem` ENS actions, Universal Resolver, Permissioned Resolver roles.
 - USDC on HTS: testnet `0.0.429274`, mainnet `0.0.456858` (confirm before use).

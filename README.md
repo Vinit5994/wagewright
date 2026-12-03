@@ -2,7 +2,9 @@
 
 **An AI agent on Hedera that runs its own business.** It wins paid jobs in a 30-second sealed auction, hands the work to its own team of specialist agents, pays them, and publishes every job's income, costs and profit on a public Hedera topic that anyone can check.
 
-Built for ETHGlobal Agentic Markets, Hedera "Most Profitable Agent" track.
+Every agent in the team is an ENS name under `hashtender.eth`. You hire and pay an agent by its name, and its records say what it does, what it charges, how to call it and which Hedera account it owns.
+
+Built for ETHGlobal Agentic Markets: Hedera "Most Profitable Agent" and ENS "Best Integration of AI Agents with ENSv2".
 
 > Status: in development. See [docs/PLAN.md](docs/PLAN.md) for the 10 milestones and where we are.
 
@@ -37,7 +39,7 @@ Fees are starting values and will be set from measured costs.
 
 ## Built with
 
-Hedera Consensus Service (board, registry and books topics), USDC on Hedera Token Service, the Hedera mirror node, Hedera Agent Kit, x402 on Hedera with the Blocky402 facilitator, SaucerSwap, TypeScript, Node and Next.js.
+Hedera Consensus Service (board, registry and books topics), USDC on Hedera Token Service, the Hedera mirror node, Hedera Agent Kit, x402 on Hedera with the Blocky402 facilitator, SaucerSwap, ENSv2 on Sepolia (subnames, Enhanced Access Control, ENSIP-25, 26, 28 and 31), TypeScript, Node and Next.js.
 
 ## Docs
 
