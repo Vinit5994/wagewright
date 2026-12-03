@@ -30,3 +30,19 @@ export const hashscan = {
   topic: (net: NetworkInfo, id: string) => `${net.hashscanUrl}/topic/${id}`,
   transaction: (net: NetworkInfo, id: string) => `${net.hashscanUrl}/transaction/${id}`,
 };
+
+/** Hedera's EVM chain ids: 296 testnet, 295 mainnet. */
+export const EVM_CHAIN_ID: Record<Network, number> = { testnet: 296, mainnet: 295 };
+
+/** EVM address of a Hedera entity id, e.g. a token: 0.0.429274 -> 0x...068cda */
+export function entityIdToEvmAddress(id: string): `0x${string}` {
+  const [shard, realm, num] = id.split(".").map((p) => BigInt(p));
+  if (shard === undefined || realm === undefined || num === undefined) {
+    throw new Error(`Not a Hedera id: ${id}`);
+  }
+  const hex =
+    shard.toString(16).padStart(8, "0") +
+    realm.toString(16).padStart(16, "0") +
+    num.toString(16).padStart(16, "0");
+  return `0x${hex}`;
+}

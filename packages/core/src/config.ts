@@ -36,6 +36,14 @@ export const configSchema = z.object({
   BOOKS_TOPIC_ID: optionalAccountId,
 
   USDC_TOKEN_ID: accountId.default("0.0.429274"),
+
+  ENS_LABEL: z
+    .string()
+    .regex(/^[a-z0-9-]{3,40}$/)
+    .default("wagewright"),
+  ENS_OWNER_KEY: optionalString,
+  SEPOLIA_RPC_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  APP_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   X402_FACILITATOR_URL: z.string().url().default("https://api.blocky402.com"),
   MIRROR_NODE_URL: z.string().url().optional(),
   LLM_API_KEY: optionalString,

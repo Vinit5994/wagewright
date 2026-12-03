@@ -58,7 +58,30 @@ pnpm build
 pnpm dev          # web app on http://localhost:3000
 ```
 
-Hedera account setup arrives with milestone 2.
+## Set up on testnet
+
+Needs network access to Hedera testnet and Sepolia. Keys are made on your machine and stay in `.env` (never committed).
+
+```bash
+pnpm build
+
+# 1. Hedera: first run makes an operator key and prints its address.
+pnpm setup:hedera
+#    Fund that address with ~40 test HBAR (the Hedera faucet takes a 0x address), then run again.
+#    It creates 8 accounts (all ECDSA, with USDC associated) and 3 topics, and writes deployments/testnet.json.
+pnpm setup:hedera
+
+# 2. Check: posts one of each message type from the right account and reads them back.
+pnpm check:topics
+
+# 3. ENS: first run makes the ENS owner key and prints its address.
+pnpm setup:ens
+#    Fund it with ~0.1 Sepolia ETH, then run again. It registers wagewright.eth on Sepolia (ENSv2),
+#    creates the agents' subnames and records, and writes deployments/ens-sepolia.json.
+pnpm setup:ens
+```
+
+Set `SEPOLIA_RPC_URL` in `.env` if the default public RPC is slow, and `ENS_LABEL` if `wagewright.eth` is taken.
 
 ## Repo layout
 

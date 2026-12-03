@@ -9,10 +9,13 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "hedera:setup": "tsx src/setup.ts",
-    "check": "tsx src/check.ts"
+    "check": "tsx src/check.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "ens:setup": "tsx src/ens-setup.ts"
   },
   "dependencies": {
     "@wagewright/core": "workspace:*",
-    "@wagewright/hedera": "workspace:*"
+    "@wagewright/hedera": "workspace:*",
+    "viem": "^2.58.8"
   }
 }
