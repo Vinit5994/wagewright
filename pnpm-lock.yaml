@@ -18,6 +18,24 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  agents/hashtender:
+    dependencies:
+      '@hashtender/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@hashtender/hedera':
+        specifier: workspace:*
+        version: link:../../packages/hedera
+
+  agents/specialists:
+    dependencies:
+      '@hashtender/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@hashtender/hedera':
+        specifier: workspace:*
+        version: link:../../packages/hedera
+
   packages/core:
     dependencies:
       dotenv:
@@ -32,6 +50,33 @@ importers:
       '@hashtender/core':
         specifier: workspace:*
         version: link:../core
+
+  scripts:
+    dependencies:
+      '@hashtender/core':
+        specifier: workspace:*
+        version: link:../packages/core
+      '@hashtender/hedera':
+        specifier: workspace:*
+        version: link:../packages/hedera
+
+  services/board:
+    dependencies:
+      '@hashtender/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@hashtender/hedera':
+        specifier: workspace:*
+        version: link:../../packages/hedera
+
+  services/gateway:
+    dependencies:
+      '@hashtender/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@hashtender/hedera':
+        specifier: workspace:*
+        version: link:../../packages/hedera
 
 packages:
 
