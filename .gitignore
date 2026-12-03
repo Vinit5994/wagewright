@@ -11,3 +11,5 @@ coverage/
 !.env.example
 data/*.db
 data/*.db-*
+next-env.d.ts
+*.tsbuildinfo

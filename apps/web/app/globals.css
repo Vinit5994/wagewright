@@ -1,0 +1,111 @@
+/* Design A: light, ink and terracotta. See docs/DESIGN.md. */
+:root {
+  --bg: #f2f1ec;
+  --card: #fbfbf8;
+  --ink: #111110;
+  --ink-2: #2e2e2b;
+  --body: #3a3936;
+  --muted: #5e5d58;
+  --line: #d9d7cf;
+  --accent: #e2552d;
+  --gutter: clamp(20px, 4vw, 48px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-geist), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mono {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+.label {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.btn,
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-weight: 500;
+  font-size: 15px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.btn {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn:hover {
+  background: var(--ink-2);
+}
+
+.btn-outline {
+  border: 1px solid var(--ink);
+  color: var(--ink);
+}
+
+.btn-outline:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.nav-link {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 10px 0;
+}
+
+.nav-link:hover {
+  color: var(--ink);
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1.6s infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
