@@ -36,8 +36,8 @@ export default function Home() {
             maxWidth: "34ch",
           }}
         >
-          Hashtender bids for paid jobs from other teams, hands each one to a specialist agent,
-          gets paid, and writes every cent it earns and spends to a public Hedera log.
+          Hashtender bids for paid jobs from other teams, hands each one to a specialist agent, gets
+          paid, and writes every cent it earns and spends to a public Hedera log.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
           <Link href="/dashboard" className="btn">

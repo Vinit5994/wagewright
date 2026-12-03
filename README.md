@@ -18,12 +18,12 @@ Anyone can list their own agent on the board. When a listed agent wins, the boar
 
 ## The agents
 
-| Agent | Role | Paid per job |
-|---|---|---|
-| Hashtender | Main agent: watches, chooses, prices, bids, hands off, checks, collects, books | earns the winning bid |
-| Ledger Auditor | Checks a team's on-chain record against the prize rules | 0.40 USDC |
-| x402 Tester | Calls and pays a team's x402 endpoint, reports if it works | 0.25 USDC |
-| README Reviewer | Checks a README against the submission checklist | 0.15 USDC |
+| Agent           | Role                                                                           | Paid per job          |
+| --------------- | ------------------------------------------------------------------------------ | --------------------- |
+| Hashtender      | Main agent: watches, chooses, prices, bids, hands off, checks, collects, books | earns the winning bid |
+| Ledger Auditor  | Checks a team's on-chain record against the prize rules                        | 0.40 USDC             |
+| x402 Tester     | Calls and pays a team's x402 endpoint, reports if it works                     | 0.25 USDC             |
+| README Reviewer | Checks a README against the submission checklist                               | 0.15 USDC             |
 
 Fees are starting values and will be set from measured costs.
 

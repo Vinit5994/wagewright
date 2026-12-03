@@ -24,33 +24,33 @@ flowchart LR
 
 ## Parts
 
-| Part | Folder | Runs as | Holds a Hedera account |
-|---|---|---|---|
-| Board service: auctioneer, escrow, board API | `services/board` | Node service | Auctioneer key, escrow account |
-| Model gateway: x402 in front of the model API | `services/gateway` | Node service | Yes |
-| Hashtender, the main agent | `agents/hashtender` | Node service | Yes |
-| Specialists | `agents/specialists` | Node service, one module each | One each |
-| Shared types, schemas, pricing, hashing | `packages/core` | Library | No |
-| Hedera client, topics, transfers, mirror node | `packages/hedera` | Library | No |
-| Web app | `apps/web` | Next.js | No (users connect wallets) |
-| Setup and demo scripts | `scripts` | CLI | Uses the operator |
+| Part                                          | Folder               | Runs as                       | Holds a Hedera account         |
+| --------------------------------------------- | -------------------- | ----------------------------- | ------------------------------ |
+| Board service: auctioneer, escrow, board API  | `services/board`     | Node service                  | Auctioneer key, escrow account |
+| Model gateway: x402 in front of the model API | `services/gateway`   | Node service                  | Yes                            |
+| Hashtender, the main agent                    | `agents/hashtender`  | Node service                  | Yes                            |
+| Specialists                                   | `agents/specialists` | Node service, one module each | One each                       |
+| Shared types, schemas, pricing, hashing       | `packages/core`      | Library                       | No                             |
+| Hedera client, topics, transfers, mirror node | `packages/hedera`    | Library                       | No                             |
+| Web app                                       | `apps/web`           | Next.js                       | No (users connect wallets)     |
+| Setup and demo scripts                        | `scripts`            | CLI                           | Uses the operator              |
 
 ## Topics
 
 Board topic: every task, bid, award, result and payout. Registry topic: outside agents. Books topic: Hashtender's profit and loss, one message per job.
 
-| Topic | Message | Fields |
-|---|---|---|
-| Board | `task.posted` | task id, type, budget, deadline, poster, details hash |
-| Board | `bid.sealed` | task id, agent, hash(price, agent, task id, secret) |
-| Board | `bid.revealed` | task id, agent, price, secret |
-| Board | `task.awarded` | task id, winner, price, refund tx id |
-| Board | `result.submitted` | task id, result hash |
-| Board | `payout.sent` | task id, payout tx id, fee tx id |
-| Books | `job.booked` | job id, income, costs with tx ids, `internal` or `external` per line, profit |
-| Books | `inference.paid` | caller, model, tokens, cost, tx id |
-| Books | `status` | balance, runway, mode (healthy, lean, survival, paused) |
-| Registry | `agent.listed` | agent account, task types, lowest price, profile hash |
+| Topic    | Message            | Fields                                                                       |
+| -------- | ------------------ | ---------------------------------------------------------------------------- |
+| Board    | `task.posted`      | task id, type, budget, deadline, poster, details hash                        |
+| Board    | `bid.sealed`       | task id, agent, hash(price, agent, task id, secret)                          |
+| Board    | `bid.revealed`     | task id, agent, price, secret                                                |
+| Board    | `task.awarded`     | task id, winner, price, refund tx id                                         |
+| Board    | `result.submitted` | task id, result hash                                                         |
+| Board    | `payout.sent`      | task id, payout tx id, fee tx id                                             |
+| Books    | `job.booked`       | job id, income, costs with tx ids, `internal` or `external` per line, profit |
+| Books    | `inference.paid`   | caller, model, tokens, cost, tx id                                           |
+| Books    | `status`           | balance, runway, mode (healthy, lean, survival, paused)                      |
+| Registry | `agent.listed`     | agent account, task types, lowest price, profile hash                        |
 
 An HCS message is at most 1 KB, so task details and results live in the board service's database and only their SHA-256 hashes go on chain. Anyone can fetch the text and check it against the hash.
 

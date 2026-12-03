@@ -19,21 +19,21 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 
 ## What the prize asks, and how we answer it
 
-| Prize asks | Hashtender answer | Milestone |
-|---|---|---|
-| Own Hedera account that earns and spends | Main agent account earns from jobs and x402 sales, pays for models, specialists, gas and outside inputs | M2, M6 |
-| Earns from real counterparties | Jobs from other teams on the board, x402 checks and model calls sold to other teams' agents | M5, M8 |
-| Pays for its own inference | Every model call is paid in USDC from the agent's wallet through our x402 model gateway before it runs | M3 |
-| Pays for at least one of its own inputs | Model calls, Hedera fees in HBAR bought on SaucerSwap with its own USDC, outside agents hired through the board | M3, M8 |
-| Keeps running without top-ups | Runway tracking, prices up and spending down as the balance falls, graceful pause at a reserve | M6 |
-| Revenue and cost ledger on HashScan | Books topic: one `job.booked` per job, every cost with its transaction id | M6 |
-| Public repo, README with setup, architecture, economic model | README sections written as we go; repo made public before submission | M10 |
-| Demo of 5 minutes or less | Recorded on Sunday | M10 |
-| Extra: mainnet with real revenue | Switch Sunday by noon | M10 |
-| Extra: earning from other teams' agents | Board jobs, x402 checks, gateway sales | M8 |
-| Extra: ledger on HCS | Books topic | M6 |
-| Extra: discoverable by other agents | Listing in the Hashgraph Online registry | M10 |
-| Extra: on-chain identity | HCS-14 identity for the main agent | M10 |
+| Prize asks                                                   | Hashtender answer                                                                                               | Milestone |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------- |
+| Own Hedera account that earns and spends                     | Main agent account earns from jobs and x402 sales, pays for models, specialists, gas and outside inputs         | M2, M6    |
+| Earns from real counterparties                               | Jobs from other teams on the board, x402 checks and model calls sold to other teams' agents                     | M5, M8    |
+| Pays for its own inference                                   | Every model call is paid in USDC from the agent's wallet through our x402 model gateway before it runs          | M3        |
+| Pays for at least one of its own inputs                      | Model calls, Hedera fees in HBAR bought on SaucerSwap with its own USDC, outside agents hired through the board | M3, M8    |
+| Keeps running without top-ups                                | Runway tracking, prices up and spending down as the balance falls, graceful pause at a reserve                  | M6        |
+| Revenue and cost ledger on HashScan                          | Books topic: one `job.booked` per job, every cost with its transaction id                                       | M6        |
+| Public repo, README with setup, architecture, economic model | README sections written as we go; repo made public before submission                                            | M10       |
+| Demo of 5 minutes or less                                    | Recorded on Sunday                                                                                              | M10       |
+| Extra: mainnet with real revenue                             | Switch Sunday by noon                                                                                           | M10       |
+| Extra: earning from other teams' agents                      | Board jobs, x402 checks, gateway sales                                                                          | M8        |
+| Extra: ledger on HCS                                         | Books topic                                                                                                     | M6        |
+| Extra: discoverable by other agents                          | Listing in the Hashgraph Online registry                                                                        | M10       |
+| Extra: on-chain identity                                     | HCS-14 identity for the main agent                                                                              | M10       |
 
 Honesty rule for the books: income counts only money from other teams. Payments between our own accounts (to our gateway, to our specialists) are marked `internal` and shown apart.
 
@@ -46,14 +46,14 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 ## What we need
 
-| Need | Who | When |
-|---|---|---|
-| Test HBAR for one operator address (faucet), keys made locally | Vinit funds the address | Before M2 |
-| Test USDC for the poster, escrow and agents (Circle testnet faucet) | Vinit | Before M5 |
-| Model API key with a spend limit, set on the server, never shared in chat | Vinit | Before M3 |
-| Hosting: web on Vercel, services on one small Node host | Vinit picks | Before M10 |
-| A few dollars of HBAR and USDC on mainnet | Vinit | M10 |
-| Other teams posting tasks and buying checks (Discord, X) | Vinit | From Saturday morning |
+| Need                                                                      | Who                     | When                  |
+| ------------------------------------------------------------------------- | ----------------------- | --------------------- |
+| Test HBAR for one operator address (faucet), keys made locally            | Vinit funds the address | Before M2             |
+| Test USDC for the poster, escrow and agents (Circle testnet faucet)       | Vinit                   | Before M5             |
+| Model API key with a spend limit, set on the server, never shared in chat | Vinit                   | Before M3             |
+| Hosting: web on Vercel, services on one small Node host                   | Vinit picks             | Before M10            |
+| A few dollars of HBAR and USDC on mainnet                                 | Vinit                   | M10                   |
+| Other teams posting tasks and buying checks (Discord, X)                  | Vinit                   | From Saturday morning |
 
 ## Resources we use
 
@@ -66,12 +66,12 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 ## Schedule (IST)
 
-| Block | Milestones |
-|---|---|
-| Fri early (now to ~9 AM) | M1, M2 |
-| Fri day and night | M3, M4, M5, M6 |
-| Sat | M7, M8, M9, invite teams in the morning |
-| Sun | M10, submit by 8 PM |
+| Block                    | Milestones                              |
+| ------------------------ | --------------------------------------- |
+| Fri early (now to ~9 AM) | M1, M2                                  |
+| Fri day and night        | M3, M4, M5, M6                          |
+| Sat                      | M7, M8, M9, invite teams in the morning |
+| Sun                      | M10, submit by 8 PM                     |
 
 ---
 

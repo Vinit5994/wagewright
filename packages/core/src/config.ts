@@ -3,19 +3,11 @@ import { dirname, join, resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
 
-const accountId = z
-  .string()
-  .regex(/^\d+\.\d+\.\d+$/, "expected a Hedera id like 0.0.12345");
+const accountId = z.string().regex(/^\d+\.\d+\.\d+$/, "expected a Hedera id like 0.0.12345");
 
-const optionalAccountId = z.preprocess(
-  (v) => (v === "" ? undefined : v),
-  accountId.optional(),
-);
+const optionalAccountId = z.preprocess((v) => (v === "" ? undefined : v), accountId.optional());
 
-const optionalString = z.preprocess(
-  (v) => (v === "" ? undefined : v),
-  z.string().optional(),
-);
+const optionalString = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
 
 export const configSchema = z.object({
   HEDERA_NETWORK: z.enum(["testnet", "mainnet"]).default("testnet"),
@@ -69,9 +61,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (envFile) loadDotenv({ path: envFile, quiet: true });
   const parsed = configSchema.safeParse(env);
   if (!parsed.success) {
-    const issues = parsed.error.issues
-      .map((i) => `  ${i.path.join(".")}: ${i.message}`)
-      .join("\n");
+    const issues = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Invalid configuration:\n${issues}`);
   }
   if (env === process.env) cached = parsed.data;

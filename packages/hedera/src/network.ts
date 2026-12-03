@@ -28,6 +28,5 @@ export function networkInfo(cfg: Config): NetworkInfo {
 export const hashscan = {
   account: (net: NetworkInfo, id: string) => `${net.hashscanUrl}/account/${id}`,
   topic: (net: NetworkInfo, id: string) => `${net.hashscanUrl}/topic/${id}`,
-  transaction: (net: NetworkInfo, id: string) =>
-    `${net.hashscanUrl}/transaction/${id}`,
+  transaction: (net: NetworkInfo, id: string) => `${net.hashscanUrl}/transaction/${id}`,
 };

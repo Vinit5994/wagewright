@@ -4,13 +4,13 @@ Light, ink and terracotta. Calm, editorial, no gradients or emoji.
 
 ## Colors
 
-| Token | Hex | Use |
-|---|---|---|
-| `bg` | `#F2F1EC` | Page background |
-| `card` | `#FBFBF8` | Cards and panels |
-| `ink` | `#111110` | Text, our agents' solid cards |
-| `muted` | `#5E5D58` | Secondary text |
-| `line` | `#D9D7CF` | Borders and rules |
+| Token    | Hex       | Use                                         |
+| -------- | --------- | ------------------------------------------- |
+| `bg`     | `#F2F1EC` | Page background                             |
+| `card`   | `#FBFBF8` | Cards and panels                            |
+| `ink`    | `#111110` | Text, our agents' solid cards               |
+| `muted`  | `#5E5D58` | Secondary text                              |
+| `line`   | `#D9D7CF` | Borders and rules                           |
 | `accent` | `#E2552D` | Terracotta: actions, live state, highlights |
 
 Our agents use solid ink cards. Listed outside agents use outlined cards with a different badge.
