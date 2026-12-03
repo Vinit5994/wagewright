@@ -1,20 +1,26 @@
 import {
+  KeyList,
   TopicCreateTransaction,
   TopicMessageSubmitTransaction,
   type Client,
   type PrivateKey,
+  type PublicKey,
 } from "@hiero-ledger/sdk";
 import { decodeMessage, encodeMessage, type TopicMessage } from "@wagewright/core";
 import type { NetworkInfo } from "./network.js";
 
-/** Creates a public topic. Only `submitKey` can post to it. */
+/**
+ * Creates a public topic. With `writers`, only those keys can post (any one of them);
+ * without, anyone can post and readers check who paid for each message.
+ */
 export async function createTopic(
   client: Client,
-  opts: { memo: string; submitKey: PrivateKey },
+  opts: { memo: string; writers?: PublicKey[] },
 ): Promise<string> {
-  const tx = new TopicCreateTransaction()
-    .setTopicMemo(opts.memo)
-    .setSubmitKey(opts.submitKey.publicKey);
+  const tx = new TopicCreateTransaction().setTopicMemo(opts.memo);
+  if (opts.writers && opts.writers.length > 0) {
+    tx.setSubmitKey(KeyList.of(...opts.writers).setThreshold(1));
+  }
   const receipt = await (await tx.execute(client)).getReceipt(client);
   if (!receipt.topicId) throw new Error("Topic create returned no topic id");
   return receipt.topicId.toString();
@@ -25,18 +31,21 @@ export interface Published {
   sequence: number;
 }
 
-/** Validates and posts one message. `submitKey` must be the topic's submit key. */
+/**
+ * Validates and posts one message, paid by the client's operator.
+ * Pass `submitKey` when the topic only accepts certain writers.
+ */
 export async function publish(
   client: Client,
   topicId: string,
   msg: TopicMessage,
-  submitKey: PrivateKey,
+  submitKey?: PrivateKey,
 ): Promise<Published> {
-  const tx = await new TopicMessageSubmitTransaction()
+  const tx = new TopicMessageSubmitTransaction()
     .setTopicId(topicId)
     .setMessage(encodeMessage(msg))
-    .freezeWith(client)
-    .sign(submitKey);
+    .freezeWith(client);
+  if (submitKey) await tx.sign(submitKey);
   const response = await tx.execute(client);
   const receipt = await response.getReceipt(client);
   return {

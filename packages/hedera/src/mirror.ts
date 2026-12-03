@@ -32,3 +32,17 @@ export async function getAccountBalance(
     tokens: data.balance.tokens,
   };
 }
+
+/** Finds the account id behind an EVM address (e.g. one funded by the faucet). */
+export async function accountIdForEvmAddress(
+  net: NetworkInfo,
+  evmAddress: string,
+): Promise<string | undefined> {
+  const res = await fetch(`${net.mirrorNodeUrl}/api/v1/accounts/${evmAddress}`, {
+    headers: { accept: "application/json" },
+  });
+  if (res.status === 404) return undefined;
+  if (!res.ok) throw new Error(`Mirror node ${res.status} for ${evmAddress}`);
+  const data = (await res.json()) as { account: string };
+  return data.account;
+}

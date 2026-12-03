@@ -27,6 +27,9 @@ export const configSchema = z.object({
   ESCROW_ID: optionalAccountId,
   ESCROW_KEY: optionalString,
   BOARD_FEE_ID: optionalAccountId,
+  BOARD_FEE_KEY: optionalString,
+  DEMO_POSTER_ID: optionalAccountId,
+  DEMO_POSTER_KEY: optionalString,
 
   BOARD_TOPIC_ID: optionalAccountId,
   REGISTRY_TOPIC_ID: optionalAccountId,
@@ -78,4 +81,10 @@ export function requireConfig<K extends keyof Config>(
     throw new Error(`Missing in .env: ${missing.join(", ")}`);
   }
   return cfg as unknown as { [P in K]-?: NonNullable<Config[P]> };
+}
+
+/** Drops the cached config and reads it again (after a script writes to .env). */
+export function reloadConfig(): Config {
+  cached = undefined;
+  return loadConfig();
 }

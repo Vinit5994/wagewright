@@ -111,3 +111,14 @@ test("invalid messages are rejected", () => {
   );
   assert.equal(decodeMessage(JSON.stringify({ v: 2, type: "status" })), null);
 });
+
+test("details store returns the text behind a hash", async () => {
+  const { DetailsStore } = await import("./store.js");
+  const store = new DetailsStore(":memory:");
+  const details = { title: "Audit 0.0.123", rules: ["earns", "spends"] };
+  const hash = store.put("task", details);
+  assert.equal(hash, contentHash(details));
+  assert.equal(store.get(hash)?.body, JSON.stringify(details));
+  assert.equal(store.get("0".repeat(64)), undefined);
+  store.close();
+});

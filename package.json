@@ -14,7 +14,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "setup:hedera": "pnpm --filter @wagewright/scripts run hedera:setup",
+    "check:topics": "pnpm --filter @wagewright/scripts run check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
