@@ -73,7 +73,8 @@ async function read(e: Env, name: string): Promise<EnsRecord> {
       error: evm ? undefined : "No Hedera address on this name",
     };
   } catch (err) {
-    return { name, error: err instanceof Error ? err.message.split("\n")[0] : String(err) };
+    const why = err instanceof Error ? err.message.split("\n")[0] : String(err);
+    return { name, error: `Couldn't read ENS on Sepolia just now (${why})` };
   }
 }
 

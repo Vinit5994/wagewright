@@ -34,6 +34,22 @@ export default async function Auction({ params }: { params: Promise<{ taskId: st
   const e = snap.env;
   const t = snap.tasks.find((x) => x.id === taskId);
   if (!t) {
+    const justPosted = /^web-([0-9a-z]+)$/.exec(taskId);
+    if (justPosted && Date.now() - parseInt(justPosted[1]!, 36) < 120_000) {
+      return (
+        <main className="page">
+          <AutoRefresh everyMs={2000} />
+          <span className="label">Posted · {taskId}</span>
+          <h1 className="h1" style={{ fontSize: "clamp(30px, 3.6vw, 48px)" }}>
+            Your task is on its way to the board.
+          </h1>
+          <p className="sub">
+            The budget is in escrow and the task is on the board topic. This page opens the auction
+            as soon as the mirror node shows it, usually within a few seconds.
+          </p>
+        </main>
+      );
+    }
     if (snap.error || snap.missing.length) {
       return (
         <main className="page">
