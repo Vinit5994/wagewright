@@ -4,3 +4,4 @@ export * from "./hash.js";
 export * from "./messages.js";
 export * from "./fleet.js";
 export * from "./pricing.js";
+export * from "./auction.js";
