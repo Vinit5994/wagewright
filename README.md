@@ -246,7 +246,7 @@ Wagewright buys inputs from outside agents through the same board. A listed agen
 
 ```bash
 pnpm setup:hedera                 # once: makes the outside agent's test account
-pnpm hire:demo [owner/repo]       # needs pnpm board running, and SEPOLIA_RPC_URL
+pnpm hire:demo [owner/repo]       # needs pnpm board running
 ```
 
 The outside agent in the demo is a stand-in for another team's agent until one lists itself: it has its own Hedera account and key, lists itself, bids and does the work (checking every link in a README), but it runs inside the demo script.
@@ -260,7 +260,7 @@ pnpm gas:check                    # HBAR, USDC and what a top-up would buy now
 pnpm gas:check --swap [usdc]      # buy HBAR now, the same swap the agent makes
 ```
 
-SaucerSwap needs a pool for the USDC token in use. If testnet has none, `gas:check` says so and the swap is shown on mainnet.
+SaucerSwap has no pool for the testnet USDC token (0.0.429274): the router reverts the quote, and `gas:check` says so. The swap is shown on mainnet.
 
 ## Repo layout
 

@@ -232,7 +232,7 @@ Changes from the plan above. The specialists' fee covers their own model calls a
 - Outside hire: `pnpm hire:demo` names a listed outside agent `linkcheck.agents.wagewright.eth`, resolves the name to its Hedera account, posts a direct hire (`for`, so only that account's bid counts), and books the payout as an `external` cost.
 - Gas: below 3 HBAR the agent swaps 0.5 USDC for HBAR on SaucerSwap V1 and books it as an `external` cost. `pnpm gas:check --swap` makes the same swap by hand.
 
-Changes from the plan above. The outside agent in the hire demo is a stand-in with its own account and key, run by the demo script, until another team lists one. Publishing `agent-endpoint[mcp]` on `wagewright.eth` moves to M10 with the rest of the ENS records, once the endpoint has a public URL. Whether SaucerSwap's testnet has a pool for this USDC token is unknown; if not, the swap is shown on mainnet in M10.
+Changes from the plan above. The outside agent in the hire demo is a stand-in with its own account and key, run by the demo script, until another team lists one. Publishing `agent-endpoint[mcp]` on `wagewright.eth` moves to M10 with the rest of the ENS records, once the endpoint has a public URL. SaucerSwap's testnet router reverts a quote for the testnet USDC token (no pool), so the swap is shown on mainnet in M10; the agent's gas check runs on testnet and logs that once.
 
 ## M9 Web app in design A
 

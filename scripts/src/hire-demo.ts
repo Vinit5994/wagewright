@@ -68,7 +68,6 @@ const c = requireConfig(
   "BOARD_FEE_ID",
   "MAIN_AGENT_ID",
   "MAIN_AGENT_KEY",
-  "SEPOLIA_RPC_URL",
 );
 if (!cfg.DEMO_OUTSIDER_ID || !cfg.DEMO_OUTSIDER_KEY) {
   console.error("No outside agent account yet. Run `pnpm setup:hedera` once to make it.");
@@ -85,7 +84,7 @@ const outsider = signer(outsiderId, cfg.DEMO_OUTSIDER_KEY);
 const outsiderClient = makeClient(net.network, outsider);
 const bidder = new Bidder(net, c.BOARD_TOPIC_ID, outsiderId, cfg.DEMO_OUTSIDER_KEY);
 const store = new DetailsStore(join(repoRoot(), "data", "details.db"));
-const transport = http(c.SEPOLIA_RPC_URL);
+const transport = http(cfg.SEPOLIA_RPC_URL);
 const pub = createPublicClient({ chain: sepolia, transport });
 const wallet = createWalletClient({
   chain: sepolia,
