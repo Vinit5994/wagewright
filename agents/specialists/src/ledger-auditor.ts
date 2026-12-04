@@ -1,6 +1,7 @@
 import { fromMicros } from "@wagewright/core";
 import {
   basicProblems,
+  finishText,
   verdictOf,
   type Check,
   type ModelCall,
@@ -153,7 +154,7 @@ export function auditSummary(t: AuditTarget, checks: Check[], maxTokens: number)
       "against the rules for the most profitable AI agent. Write at most 100 words: whether the account " +
       "qualifies, the weakest point, and one thing to do next. Use only the figures given.",
     messages: [{ role: "user", content: `Account ${t.account}\n\n${list}` }],
-    max_tokens: Math.min(maxTokens, 300),
+    max_tokens: Math.min(maxTokens, 500),
   };
 }
 
@@ -184,7 +185,7 @@ export const ledgerAuditor: Specialist = {
       subject: t.account,
       verdict: verdictOf(checks),
       checks,
-      summary: answer.text.trim(),
+      summary: finishText(answer.text, answer.cut),
       spend: answer.tx ? [{ what: "model call", amount: answer.price, tx: answer.tx }] : [],
     };
     return report;

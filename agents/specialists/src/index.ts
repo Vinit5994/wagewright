@@ -52,7 +52,12 @@ function toolsFor(accountId: string, key: string): Tools {
     },
     async ask(call: ModelCall) {
       const answer = await ask(gateway, pay, call);
-      return { text: answer.result.text, price: answer.result.price, tx: answer.tx };
+      return {
+        text: answer.result.text,
+        price: answer.result.price,
+        tx: answer.tx,
+        cut: answer.result.stop_reason === "max_tokens",
+      };
     },
     quote: (call) =>
       quoteCall(
@@ -72,6 +77,7 @@ function toolsFor(accountId: string, key: string): Tools {
     network: net.network,
     usdcTokenId: cfg.USDC_TOKEN_ID,
     now: () => Date.now(),
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   };
 }
 

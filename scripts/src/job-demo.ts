@@ -189,6 +189,7 @@ async function main() {
   }
   const watched = Object.keys(names);
   const before = await balances(watched);
+  const startedAt = Math.floor(Date.now() / 1000) - 5;
 
   const taskId = `${which}-${Date.now().toString(36)}`;
   console.log(`job demo: ${taskId}, ${job.kind} with a ${budget} USDC budget`);
@@ -325,6 +326,8 @@ async function main() {
         `  ${fromMicros(a - b).padStart(9)}  ${fromMicros(want).padStart(9)} ${good ? "ok" : "WRONG"}`,
     );
   }
+  const workerGood = after.get(job.worker)! - before.get(job.worker)! === expected.get(job.worker);
+  if (!workerGood) await listPayments(job.worker, names[job.worker]!, startedAt);
   const ok = checks.every(([, good]) => good);
   for (const [what, good] of checks.slice(0, 3))
     console.log(`  ${good ? "ok   " : "WRONG"} ${what}`);
@@ -333,6 +336,35 @@ async function main() {
   console.log(`  Agent: ${hashscan.account(net, c.MAIN_AGENT_ID)}`);
   posterClient.close();
   process.exit(ok ? 0 : 1);
+}
+
+/** Every USDC payment an account made since the demo started, to explain a balance that's off. */
+async function listPayments(account: string, name: string, sinceSec: number) {
+  type Tx = {
+    transaction_id: string;
+    memo_base64?: string;
+    token_transfers?: { token_id: string; account: string; amount: number }[];
+  };
+  const url =
+    `${net.mirrorNodeUrl}/api/v1/transactions?account.id=${account}` +
+    `&timestamp=gt:${sinceSec}&order=asc&limit=50`;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    const { transactions = [] } = (await res.json()) as { transactions?: Tx[] };
+    console.log(`\n  USDC the ${name} paid during the demo:`);
+    for (const tx of transactions) {
+      const usdc = (tx.token_transfers ?? []).filter((t) => t.token_id === cfg.USDC_TOKEN_ID);
+      const out = usdc.find((t) => t.account === account && t.amount < 0);
+      if (!out) continue;
+      const to = usdc.find((t) => t.amount > 0)?.account ?? "?";
+      const toName = names[to] ?? to;
+      console.log(
+        `    ${fromMicros(BigInt(-out.amount)).padStart(9)} to ${toName}  ${tx.transaction_id}`,
+      );
+    }
+  } catch (err) {
+    console.log(`  (couldn't list the ${name}'s payments: ${String(err)})`);
+  }
 }
 
 await main();

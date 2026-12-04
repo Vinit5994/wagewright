@@ -5,6 +5,7 @@ export function fakeTools(opts: {
   pages?: Record<string, string>;
   mirror?: Record<string, unknown>;
   answer?: string;
+  cut?: boolean;
   responses?: Record<string, () => Response>;
 }): Tools & { calls: ModelCall[] } {
   const calls: ModelCall[] = [];
@@ -22,6 +23,7 @@ export function fakeTools(opts: {
       calls.push(call);
       return {
         text: opts.answer ?? "A clear README overall. Fix one: add a demo link near the top.",
+        cut: opts.cut,
         price: "0.0011",
         tx: "0.0.9@1800000000.000000001",
       };
@@ -40,5 +42,6 @@ export function fakeTools(opts: {
     network: "testnet",
     usdcTokenId: "0.0.429274",
     now: () => 1_800_000_000_000,
+    sleep: async () => {},
   };
 }

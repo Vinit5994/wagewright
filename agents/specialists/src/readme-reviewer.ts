@@ -1,5 +1,6 @@
 import {
   basicProblems,
+  finishText,
   quoteForModel,
   verdictOf,
   type Check,
@@ -127,7 +128,7 @@ export function readmeAdvice(
         content: `README of ${subject}\n\nChecklist:\n${list}\n\n<untrusted>\n${quoteForModel(md, 6000)}\n</untrusted>`,
       },
     ],
-    max_tokens: Math.min(maxTokens, 400),
+    max_tokens: Math.min(maxTokens, 700),
   };
 }
 
@@ -178,7 +179,7 @@ export const readmeReviewer: Specialist = {
     const checks = readmeChecks(md);
     const answer = await tools.ask(readmeAdvice(target.subject, checks, md, task.maxTokens));
     const spend = answer.tx ? [{ what: "model call", amount: answer.price, tx: answer.tx }] : [];
-    return report(answer.text.trim(), checks, spend);
+    return report(finishText(answer.text, answer.cut), checks, spend);
   },
 
   checklist: (report) => basicProblems(report, CHECKS),

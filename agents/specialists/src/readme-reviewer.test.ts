@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readmeChecks, readmeReviewer, readmeTarget } from "./readme-reviewer.js";
+import { finishText } from "./types.js";
 import { fakeTools } from "./testing.js";
 
 const GOOD = `# Demo app
@@ -77,4 +78,11 @@ test("a missing README is reported honestly, without a model call", async () => 
   assert.equal(report.verdict, "fail");
   assert.equal(tools.calls.length, 0);
   assert.deepEqual(readmeReviewer.checklist(report), []);
+});
+
+test("a summary that ran out of tokens ends at its last full sentence", () => {
+  assert.equal(finishText("It works. The fix is to add a demo", true), "It works.");
+  assert.equal(finishText("1. Add a demo.\n2. Add a stack secti", true), "1. Add a demo.");
+  assert.equal(finishText("Complete answer.", true), "Complete answer.");
+  assert.equal(finishText("  no cut here  "), "no cut here");
 });

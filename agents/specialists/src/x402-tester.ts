@@ -2,6 +2,7 @@ import { fromMicros, mirrorTxId, toMicros } from "@wagewright/core";
 import { paymentTerms, settlementOf } from "@wagewright/gateway/client";
 import {
   basicProblems,
+  finishText,
   verdictOf,
   type Check,
   type ModelCall,
@@ -22,6 +23,8 @@ import {
 const CHECKS = ["asks", "hedera", "price", "delivers", "settles"] as const;
 /** Most the tester pays any endpoint, whatever the task says. */
 export const MAX_X402_PRICE = "0.05";
+const SETTLE_LOOKS = 6;
+const SETTLE_WAIT_MS = 2500;
 
 export interface X402Target {
   url: string;
@@ -101,7 +104,9 @@ async function observe(t: X402Target, tools: Tools): Promise<Seen> {
     seen.paidError = String(err instanceof Error ? err.message : err);
     return seen;
   }
-  if (seen.tx) {
+  // The mirror node runs a few seconds behind consensus, so look a few times.
+  for (let i = 0; seen.tx && !seen.settled && i < SETTLE_LOOKS; i++) {
+    if (i > 0) await tools.sleep(SETTLE_WAIT_MS);
     try {
       const found = await tools.mirror<{ transactions?: { result: string }[] }>(
         `/api/v1/transactions/${mirrorTxId(seen.tx)}`,
@@ -207,7 +212,7 @@ export function x402Summary(t: X402Target, checks: Check[], maxTokens: number): 
         content: `Endpoint ${t.init.method} ${new URL(t.url).origin}${new URL(t.url).pathname}\n\n${list}`,
       },
     ],
-    max_tokens: Math.min(maxTokens, 250),
+    max_tokens: Math.min(maxTokens, 450),
   };
 }
 
@@ -243,7 +248,7 @@ export const x402Tester: Specialist = {
       subject: t.url,
       verdict: verdictOf(checks),
       checks,
-      summary: answer.text.trim(),
+      summary: finishText(answer.text, answer.cut),
       spend,
     };
     return report;

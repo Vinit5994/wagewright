@@ -56,7 +56,7 @@ export interface Tools {
   /** Reads a mirror node path such as /api/v1/accounts/0.0.5. */
   mirror<T>(path: string): Promise<T>;
   /** One paid model call through the gateway, from the specialist's own account. */
-  ask(call: ModelCall): Promise<{ text: string; price: string; tx?: string }>;
+  ask(call: ModelCall): Promise<{ text: string; price: string; tx?: string; cut?: boolean }>;
   /** What a model call would cost, without making it. */
   quote(call: ModelCall): string;
   /** A plain request, for the x402 Tester's unpaid first look. */
@@ -66,6 +66,8 @@ export interface Tools {
   network: "testnet" | "mainnet";
   usdcTokenId: string;
   now(): number;
+  /** Waits, for a mirror node that hasn't caught up yet. */
+  sleep(ms: number): Promise<void>;
 }
 
 export interface Specialist {
@@ -95,6 +97,22 @@ export function basicProblems(report: Report, ids: readonly string[]): string[] 
   if (report.verdict !== verdictOf(report.checks))
     problems.push("verdict doesn't match the checks");
   return problems;
+}
+
+/**
+ * The model's answer as a summary. When the answer ran out of tokens, it ends at
+ * the last full sentence or line, so a report never stops mid-sentence.
+ */
+export function finishText(text: string, cut = false): string {
+  const t = text.trim();
+  if (!cut || /[.!?]["')*`]*$/.test(t)) return t;
+  // Several lines: the last one is the unfinished one.
+  const lines = t.split("\n");
+  if (lines.length > 1) return lines.slice(0, -1).join("\n").trim();
+  // One line: end at the last sentence (a full stop after a word, not a list number).
+  const ends = [...t.matchAll(/[A-Za-z)\]"'`*%][.!?](?=\s)/g)];
+  const last = ends.at(-1);
+  return last ? t.slice(0, last.index + 2) : t;
 }
 
 /** Strips anything that would let a details string pose as instructions to the model. */
