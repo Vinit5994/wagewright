@@ -7,15 +7,16 @@ interface Saved {
   bids: Record<string, Omit<SealedBid, "sealed">>;
   skipped: Record<string, string>;
   work: Record<string, WorkDone & { hire: Hire }>;
+  attempts: Record<string, number>;
 }
 
 /**
  * The little the agent can't read back from the topics: the salts of its sealed bids
- * (needed to reveal), and what each job's work cost. Kept in a JSON file so a
+ * (needed to reveal), and what each job's work cost and how often it was tried. Kept in a JSON file so a
  * restart can still reveal and book. Pass ":memory:" in tests.
  */
 export class AgentState {
-  private data: Saved = { bids: {}, skipped: {}, work: {} };
+  private data: Saved = { bids: {}, skipped: {}, work: {}, attempts: {} };
 
   constructor(private readonly path: string) {
     if (path !== ":memory:" && existsSync(path)) {
@@ -57,6 +58,16 @@ export class AgentState {
 
   saveWork(taskId: string, work: WorkDone & { hire: Hire }): void {
     this.data.work[taskId] = work;
+    this.save();
+  }
+
+  /** How many times the agent has handed this job to its specialist. */
+  attempts(taskId: string): number {
+    return this.data.attempts[taskId] ?? 0;
+  }
+
+  countAttempt(taskId: string): void {
+    this.data.attempts[taskId] = this.attempts(taskId) + 1;
     this.save();
   }
 }

@@ -53,12 +53,12 @@ importers:
       '@wagewright/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@wagewright/gateway':
-        specifier: workspace:*
-        version: link:../../services/gateway
       '@wagewright/hedera':
         specifier: workspace:*
         version: link:../../packages/hedera
+      '@wagewright/specialists':
+        specifier: workspace:*
+        version: link:../specialists
 
   apps/web:
     dependencies:

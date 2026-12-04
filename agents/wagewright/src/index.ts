@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { FLEET, gatewayUrl, loadConfig, requireConfig, toMicros } from "@wagewright/core";
+import { FLEET, loadConfig, requireConfig, specialistsUrl, toMicros } from "@wagewright/core";
 import { DetailsStore } from "@wagewright/core/store";
 import { Bidder } from "@wagewright/board/bidder";
-import { ask, payingFetch } from "@wagewright/gateway/client";
+import { SPECIALISTS, type Report } from "@wagewright/specialists";
 import {
   findTransactionByMemo,
   hashscan,
@@ -16,10 +16,10 @@ import {
 } from "@wagewright/hedera";
 import { Wagewright, hiresByKind, type AgentDeps } from "./agent.js";
 import { AgentState } from "./state.js";
-import { estimateCall, workRequest } from "./work.js";
+import type { Job } from "./view.js";
 
 // Wagewright, the main agent:  pnpm agent
-// Bids on board tasks its specialists can do, hands them the work, delivers,
+// Bids on board tasks its specialists can do, hires them for the work, checks it, delivers,
 // pays them once the board pays it, and books each job's profit.
 
 const cfg = loadConfig();
@@ -39,8 +39,32 @@ const bidder = new Bidder(net, c.BOARD_TOPIC_ID, c.MAIN_AGENT_ID, c.MAIN_AGENT_K
 const data = (file: string) => fileURLToPath(new URL(`../../../data/${file}`, import.meta.url));
 const details = new DetailsStore(data("details.db"));
 const state = new AgentState(data("agent-state.json"));
-const url = gatewayUrl(cfg);
-const pay = payingFetch({ network: net.network, accountId: me.accountId, key: c.MAIN_AGENT_KEY });
+const specialists = specialistsUrl(cfg);
+
+/** Calls the specialists' service on localhost. */
+async function hire<T>(
+  route: "estimate" | "solve",
+  job: Job,
+  maxTokens: number,
+  attempt = 1,
+): Promise<T> {
+  const res = await fetch(`${specialists}/${route}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      taskId: job.taskId,
+      kind: job.task.kind,
+      budget: job.task.budget,
+      detailsHash: job.task.detailsHash,
+      maxTokens,
+      attempt,
+    }),
+    signal: AbortSignal.timeout(route === "solve" ? 180_000 : 15_000),
+  });
+  if (!res.ok)
+    throw new Error(`specialists ${route}: ${res.status} ${(await res.text()).slice(0, 200)}`);
+  return (await res.json()) as T;
+}
 
 const ids = cfg as unknown as Record<string, string | undefined>;
 const hires = hiresByKind(ids);
@@ -49,11 +73,6 @@ const ours = new Set(
     (id): id is string => !!id,
   ),
 );
-const prices = {
-  inPerMTok: cfg.LLM_PRICE_IN_PER_MTOK ?? 0,
-  outPerMTok: cfg.LLM_PRICE_OUT_PER_MTOK ?? 0,
-};
-const detailsOf = (hash: string) => details.get(hash)?.body;
 
 const deps: AgentDeps = {
   follow: (topic, onEntry) =>
@@ -76,24 +95,26 @@ const deps: AgentDeps = {
     cfg.AGENT_BALANCE_OVERRIDE
       ? toMicros(cfg.AGENT_BALANCE_OVERRIDE)
       : tokenBalanceMicros(net, me.accountId, cfg.USDC_TOKEN_ID),
-  inferenceEstimate: (job, maxTokens) =>
-    estimateCall(
-      workRequest(job.task.kind, job.taskId, detailsOf(job.task.detailsHash), maxTokens),
-      prices,
-      cfg.GATEWAY_MARGIN,
-    ),
-  work: async (job, hire, maxTokens) => {
-    const body = workRequest(job.task.kind, job.taskId, detailsOf(job.task.detailsHash), maxTokens);
-    const answer = await ask(url, pay, body);
-    const resultHash = details.put("result", {
-      taskId: job.taskId,
-      kind: job.task.kind,
-      by: hire.role,
-      text: answer.result.text,
-    });
+  assess: async (job, maxTokens) => {
+    const est = await hire<{ ok: boolean; reason?: string; outside?: string }>(
+      "estimate",
+      job,
+      maxTokens,
+    );
+    return est.ok
+      ? { ok: true, outside: est.outside ?? "0" }
+      : { ok: false, reason: est.reason ?? "can't do it" };
+  },
+  work: async (job, _hire, maxTokens, attempt) => {
+    const solved = await hire<{ resultHash: string }>("solve", job, maxTokens, attempt);
+    // The main agent's own check: read the report back and run the specialist's checklist.
+    const stored = details.get(solved.resultHash);
+    const checklist = SPECIALISTS[job.task.kind]?.checklist;
+    if (!stored || !checklist)
+      return { resultHash: solved.resultHash, problems: ["result not found"] };
     return {
-      resultHash,
-      inference: answer.tx ? { amount: answer.result.price, tx: answer.tx } : undefined,
+      resultHash: solved.resultHash,
+      problems: checklist(JSON.parse(stored.body) as Report),
     };
   },
   pay: (to, amount, memo) =>
@@ -122,7 +143,7 @@ console.log(
     `reserve ${cfg.AGENT_RESERVE_USDC}, mode ${econ.mode}, margin ${econ.margin}%`,
 );
 for (const [kind, h] of hires) console.log(`  ${kind}: ${h.role} ${h.agent}, fee ${h.fee} USDC`);
-console.log(`  model calls through ${url}\n`);
+console.log(`  specialists at ${specialists} (start them with pnpm specialists)\n`);
 agent.start();
 
 const stop = () => {

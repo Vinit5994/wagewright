@@ -12,7 +12,7 @@ const BOARD = "0.0.900";
 const T0 = 1_800_000_000;
 
 /** A fake world: two topics, a clock, a wallet. Messages land at the current fake time. */
-function world(balance = 20_000_000n) {
+function world(balance = 20_000_000n, problems: string[][] = []) {
   let nowMs = T0 * 1000;
   const topics: Record<"board" | "books", BoardEntry[]> = { board: [], books: [] };
   const listeners: Record<"board" | "books", ((e: BoardEntry) => void)[]> = {
@@ -31,6 +31,7 @@ function world(balance = 20_000_000n) {
     return { sequence: e.sequence };
   };
   const payments: { to: string; amount: string; memo: string }[] = [];
+  const hired: number[] = [];
   const deps: AgentDeps = {
     follow: (topic, onEntry) => {
       topics[topic].forEach(onEntry);
@@ -56,11 +57,14 @@ function world(balance = 20_000_000n) {
       add("board", ME, { v: 1, type: "result.submitted", taskId, agent: ME, resultHash }),
     postBooks: async (msg) => add("books", ME, msg),
     balanceMicros: async () => balance,
-    inferenceEstimate: () => "0.002",
-    work: async () => ({
-      resultHash: "e".repeat(64),
-      inference: { amount: "0.0016", tx: "0.0.9185802@1800000050.000000001" },
-    }),
+    assess: async (job) =>
+      job.task.budget === "0.05"
+        ? { ok: false, reason: "no README address" }
+        : { ok: true, outside: "0" },
+    work: async (_job, _hire, _max, attempt) => {
+      hired.push(attempt);
+      return { resultHash: "e".repeat(64), problems: problems[attempt - 1] ?? [] };
+    },
     pay: async (to, amount, memo) => {
       payments.push({ to, amount, memo });
       return `${ME}@1800000100.00000000${payments.length}`;
@@ -73,6 +77,7 @@ function world(balance = 20_000_000n) {
     topics,
     add,
     payments,
+    hired,
     advance: (sec: number) => (nowMs += sec * 1000),
     setBalance: (b: bigint) => (balance = b),
   };
@@ -115,7 +120,7 @@ test("the agent bids, delivers, pays its specialist and books the profit", async
   postTask(w, "t1", "1");
   w.advance(2);
   await agent.tick();
-  // Announced its mode, then sealed at cost 0.154 (0.15 fee + 0.002 + 0.002) + 30%.
+  // Announced its mode, then sealed at cost 0.152 (0.15 fee + 0.002 Hedera fees) + 30%.
   assert.equal(w.topics.books[0]?.message?.type, "status");
   const sealed = w.topics.board.find((e) => e.message?.type === "bid.sealed");
   assert.ok(sealed);
@@ -123,10 +128,10 @@ test("the agent bids, delivers, pays its specialist and books the profit", async
   w.advance(30); // reveal window
   await agent.tick();
   const revealed = w.topics.board.find((e) => e.message?.type === "bid.revealed")?.message;
-  assert.equal(revealed?.type === "bid.revealed" && revealed.price, "0.2002");
+  assert.equal(revealed?.type === "bid.revealed" && revealed.price, "0.1976");
 
   w.advance(15);
-  w.add("board", BOARD, { v: 1, type: "task.awarded", taskId: "t1", winner: ME, price: "0.2002" });
+  w.add("board", BOARD, { v: 1, type: "task.awarded", taskId: "t1", winner: ME, price: "0.1976" });
   await agent.tick(); // work and deliver
   assert.ok(w.topics.board.some((e) => e.message?.type === "result.submitted"));
 
@@ -136,10 +141,10 @@ test("the agent bids, delivers, pays its specialist and books the profit", async
     type: "payout.sent",
     taskId: "t1",
     to: ME,
-    amount: "0.2002",
+    amount: "0.1976",
     payoutTx: "0.0.900@1800000060.000000001",
     fee: "0",
-    refund: "0.7998",
+    refund: "0.8024",
     refundTo: POSTER,
   });
   await agent.tick(); // pay specialist, book
@@ -150,7 +155,8 @@ test("the agent bids, delivers, pays its specialist and books the profit", async
   const booked = w.topics.books.filter((e) => e.message?.type === "job.booked");
   assert.equal(booked.length, 1);
   const job = booked[0]!.message;
-  assert.equal(job?.type === "job.booked" && job.profit, "0.0486"); // 0.2002 - 0.15 - 0.0016
+  assert.equal(job?.type === "job.booked" && job.profit, "0.0476"); // 0.1976 - 0.15
+  assert.equal(job?.type === "job.booked" && job.costs.length, 1); // the reviewer pays its own model calls
   assert.equal(job?.type === "job.booked" && job.income[0]?.kind, "external");
 });
 
@@ -166,6 +172,44 @@ test("the agent skips jobs it can't make money on", async () => {
   agent.stop();
   assert.equal(w.topics.board.filter((e) => e.message?.type === "bid.sealed").length, 0);
   assert.ok(logs.some((l) => /cheap: skipped, budget 0.1 under cost/.test(l)));
+});
+
+test("the agent skips a job its specialist can't do", async () => {
+  const w = world();
+  const logs: string[] = [];
+  const agent = agentIn(w, logs);
+  agent.start();
+  postTask(w, "nourl", "0.05");
+  w.advance(2);
+  await agent.tick();
+  agent.stop();
+  assert.equal(w.topics.board.filter((e) => e.message?.type === "bid.sealed").length, 0);
+  assert.ok(logs.some((l) => /nourl: skipped, the README Reviewer says no README address/.test(l)));
+});
+
+test("a result that fails the agent's check is redone once, then not delivered", async () => {
+  const w = world(20_000_000n, [
+    ["summary is missing or too short"],
+    ["summary is missing or too short"],
+  ]);
+  const logs: string[] = [];
+  const agent = agentIn(w, logs);
+  agent.start();
+  postTask(w, "t2", "1");
+  w.advance(2);
+  await agent.tick();
+  w.advance(30);
+  await agent.tick();
+  w.advance(15);
+  w.add("board", BOARD, { v: 1, type: "task.awarded", taskId: "t2", winner: ME, price: "0.1976" });
+  for (let i = 0; i < 4; i++) await agent.tick();
+  agent.stop();
+  assert.deepEqual(w.hired, [1, 2]);
+  assert.equal(
+    w.topics.board.some((e) => e.message?.type === "result.submitted"),
+    false,
+  );
+  assert.ok(logs.some((l) => /failed its checks twice; not delivering/.test(l)));
 });
 
 test("a falling balance moves the agent through each mode, announced on the books topic", async () => {

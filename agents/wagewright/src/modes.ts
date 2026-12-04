@@ -16,7 +16,6 @@ import {
 import { networkInfo, readTopic, tokenBalanceMicros, type TopicEntry } from "@wagewright/hedera";
 import { hiresByKind } from "./agent.js";
 import { auctionResults, lastStatus, spendsOf } from "./view.js";
-import { estimateCall, workRequest } from "./work.js";
 
 // What the main agent would do at each balance, from its real spending:
 //   pnpm agent:modes [--spend <USDC per day>] [--budget <USDC>]
@@ -77,12 +76,9 @@ if (daily === 0n) {
 }
 
 // A sample job the README Reviewer can do, priced as the agent would in each mode.
+// The reviewer's fee covers its own model calls, so the agent's cost is the fee plus Hedera fees.
 const budget = arg("--budget") ?? "1";
 const hire = hiresByKind(cfg as unknown as Record<string, string | undefined>).get("readme-review");
-const prices = {
-  inPerMTok: cfg.LLM_PRICE_IN_PER_MTOK ?? 0,
-  outPerMTok: cfg.LLM_PRICE_OUT_PER_MTOK ?? 0,
-};
 const atRunway = (d: number) => (daily * BigInt(Math.round(d * 1000))) / 1000n;
 const samples: { mode: Mode; from: string; at: bigint }[] = [
   {
@@ -111,11 +107,7 @@ for (const s of samples) {
         budget,
         {
           specialistFee: hire.fee,
-          inference: estimateCall(
-            workRequest("readme-review", "sample", undefined, rules.maxTokens || 400),
-            prices,
-            cfg.GATEWAY_MARGIN,
-          ),
+          inference: "0",
           hederaFees: "0.002",
         },
         margin,

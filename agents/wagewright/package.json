@@ -16,6 +16,6 @@
     "@wagewright/core": "workspace:*",
     "@wagewright/hedera": "workspace:*",
     "@wagewright/board": "workspace:*",
-    "@wagewright/gateway": "workspace:*"
+    "@wagewright/specialists": "workspace:*"
   }
 }

@@ -39,9 +39,17 @@ export function hiresByKind(ids: Record<string, string | undefined>): Map<TaskKi
 
 export interface WorkDone {
   resultHash: string;
-  /** The model call paid through the gateway for this job, if any. */
+  /** What the main agent's own check of the result found; empty when it is complete. */
+  problems: string[];
+  /** A model call the main agent paid for itself on this job, if any. */
   inference?: { amount: string; tx: string };
 }
+
+/** The specialist's free look at a job before the main agent bids. */
+export type Assessment = { ok: true; outside: string } | { ok: false; reason: string };
+
+/** Tries at a job's work before the main agent stops and lets the deadline pass. */
+export const MAX_WORK_ATTEMPTS = 2;
 
 /** Everything the agent does outside its own head, so tests can swap in fakes. */
 export interface AgentDeps {
@@ -51,9 +59,10 @@ export interface AgentDeps {
   submit(taskId: string, resultHash: string): Promise<{ sequence: number }>;
   postBooks(msg: TopicMessage): Promise<{ sequence: number }>;
   balanceMicros(): Promise<bigint>;
-  /** Expected model spend for a job at this token cap. */
-  inferenceEstimate(job: Job, maxTokens: number): string;
-  work(job: Job, hire: Hire, maxTokens: number): Promise<WorkDone>;
+  /** Asks the specialist whether it can do the job. */
+  assess(job: Job, maxTokens: number): Promise<Assessment>;
+  /** Hands the job to the specialist and checks what comes back. */
+  work(job: Job, hire: Hire, maxTokens: number, attempt: number): Promise<WorkDone>;
   /** Pays USDC from the agent; returns the transaction id. */
   pay(to: string, amount: string, memo: string): Promise<string>;
   /** A successful payment the agent already sent with this memo, if any. */
@@ -222,13 +231,24 @@ export class Wagewright {
     switch (job.phase) {
       case "can-bid": {
         if (this.state.bid(taskId) || this.state.skipped(taskId)) return;
+        if (!rules.bidding) {
+          return this.note(taskId, "paused", `job ${taskId}: not bidding, paused at the reserve`);
+        }
+        const look = await this.deps.assess(job, rules.maxTokens);
+        if (!look.ok) {
+          this.state.skip(taskId, look.reason);
+          return this.log(`job ${taskId}: skipped, the ${hire.role} says ${look.reason}`);
+        }
+        if (toMicros(look.outside) > 0n && !rules.outsideInputs) {
+          this.state.skip(taskId, "needs an outside payment");
+          return this.log(
+            `job ${taskId}: skipped, it needs an outside payment and the agent is in ${econ.mode} mode`,
+          );
+        }
+        // The specialist's fee covers its own model calls and outside payments.
         const plan = priceBid(
           job.task.budget,
-          {
-            specialistFee: hire.fee,
-            inference: this.deps.inferenceEstimate(job, rules.maxTokens),
-            hederaFees: this.opts.hederaFees ?? "0.002",
-          },
+          { specialistFee: hire.fee, inference: "0", hederaFees: this.opts.hederaFees ?? "0.002" },
           econ.margin,
           rules,
         );
@@ -253,9 +273,28 @@ export class Wagewright {
       }
 
       case "work-due": {
-        this.log(`job ${taskId}: won at ${job.price} USDC, handing it to the ${hire.role}`);
-        const done = await this.deps.work(job, hire, rules.maxTokens || 400);
-        this.state.saveWork(taskId, { hire, ...done });
+        const saved = this.state.work(taskId);
+        const attempts = this.state.attempts(taskId);
+        if (!saved && attempts >= MAX_WORK_ATTEMPTS) {
+          return this.note(
+            taskId,
+            "gave-up",
+            `job ${taskId}: result failed its checks twice; not delivering`,
+          );
+        }
+        let done = saved;
+        if (!done) {
+          this.log(`job ${taskId}: won at ${job.price} USDC, handing it to the ${hire.role}`);
+          const fresh = await this.deps.work(job, hire, rules.maxTokens || 400, attempts + 1);
+          this.state.countAttempt(taskId);
+          if (fresh.problems.length > 0) {
+            return this.log(
+              `job ${taskId}: the ${hire.role}'s result failed its checks: ${fresh.problems.join("; ")}`,
+            );
+          }
+          done = { hire, ...fresh };
+          this.state.saveWork(taskId, done);
+        }
         const { sequence } = await this.deps.submit(taskId, done.resultHash);
         this.waitFor.set(taskId, { topic: "board", sequence });
         return this.log(`job ${taskId}: delivered the ${hire.role}'s result`);

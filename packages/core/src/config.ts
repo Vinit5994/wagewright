@@ -69,6 +69,11 @@ export const configSchema = z.object({
     z.coerce.number().int().positive().default(8402),
   ),
   GATEWAY_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  SPECIALISTS_PORT: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().positive().default(8403),
+  ),
+  SPECIALISTS_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   GATEWAY_MARGIN: z.preprocess(
     (v) => (v === "" ? undefined : v),
     z.coerce.number().nonnegative().max(5).default(0.2),
@@ -139,6 +144,11 @@ export function facilitatorUrl(cfg: Config): string {
 /** Where agents reach the gateway: GATEWAY_URL, or localhost on GATEWAY_PORT. */
 export function gatewayUrl(cfg: Config): string {
   return (cfg.GATEWAY_URL ?? `http://localhost:${cfg.GATEWAY_PORT}`).replace(/\/+$/, "");
+}
+
+/** Where the main agent reaches its specialists: SPECIALISTS_URL, or localhost on SPECIALISTS_PORT. */
+export function specialistsUrl(cfg: Config): string {
+  return (cfg.SPECIALISTS_URL ?? `http://localhost:${cfg.SPECIALISTS_PORT}`).replace(/\/+$/, "");
 }
 
 /** Throws a clear error when a value needed by this process is missing. */
