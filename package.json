@@ -17,7 +17,8 @@
     "test": "pnpm -r --if-present test",
     "setup:hedera": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run hedera:setup",
     "check:topics": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run check",
-    "setup:ens": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run ens:setup"
+    "setup:ens": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run ens:setup",
+    "gateway": "pnpm --filter \"@wagewright/gateway^...\" build && pnpm --filter @wagewright/gateway run serve"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
