@@ -225,7 +225,7 @@ Changes from the plan above. The specialists' fee covers their own model calls a
 
 **Done when:** an outside client pays for a check, and the agent's own swap and outside hire both show on HashScan.
 
-**Done (Dec 5):** all of this ran on testnet, and every balance moved by exactly what the books say.
+**Done (Dec 5):** all of this ran on testnet except the gas swap, and every balance moved by exactly what the books say. SaucerSwap has no pool for the testnet USDC, so the swap runs on mainnet in M10.
 
 - Direct sales: Wagewright sells the three checks over x402 at `POST /checks/:kind` (port 8404), priced as in the auction, with no board fee, and books each sale. `pnpm check:buy <kind>` is the outside client.
 - MCP: the same checks are paid MCP tools at `/mcp` (`@x402/mcp`), with free `list_checks` and `quote_check`. Bad details are refused before any payment, and a failed check is not charged. `pnpm check:buy <kind> --mcp` buys one as an MCP client.

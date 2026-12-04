@@ -90,6 +90,12 @@ importers:
 
   apps/web:
     dependencies:
+      '@wagewright/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@wagewright/hedera':
+        specifier: workspace:*
+        version: link:../../packages/hedera
       next:
         specifier: ^16.5.0
         version: 16.5.0(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -99,6 +105,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      viem:
+        specifier: ^2.58.8
+        version: 2.58.8(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@types/react':
         specifier: ^19.3.3
