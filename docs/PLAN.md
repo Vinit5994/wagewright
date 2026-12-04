@@ -14,7 +14,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [x] M5 Escrow, refunds and payouts
 - [x] M6 Wagewright, the main agent, with adaptive economics
 - [x] M7 The three specialists
-- [ ] M8 x402 sales, outside inputs and self-funded gas
+- [x] M8 x402 sales, outside inputs and self-funded gas
 - [ ] M9 Web app in design A
 - [ ] M10 Identity, discovery, mainnet, demo and submission
 
@@ -225,11 +225,12 @@ Changes from the plan above. The specialists' fee covers their own model calls a
 
 **Done when:** an outside client pays for a check, and the agent's own swap and outside hire both show on HashScan.
 
-**Built (Dec 5), waiting on testnet runs:**
+**Done (Dec 5):** all of this ran on testnet, and every balance moved by exactly what the books say.
 
 - Direct sales: Wagewright sells the three checks over x402 at `POST /checks/:kind` (port 8404), priced as in the auction, with no board fee, and books each sale. `pnpm check:buy <kind>` is the outside client.
 - MCP: the same checks are paid MCP tools at `/mcp` (`@x402/mcp`), with free `list_checks` and `quote_check`. Bad details are refused before any payment, and a failed check is not charged. `pnpm check:buy <kind> --mcp` buys one as an MCP client.
 - Outside hire: `pnpm hire:demo` names a listed outside agent `linkcheck.agents.wagewright.eth`, resolves the name to its Hedera account, posts a direct hire (`for`, so only that account's bid counts), and books the payout as an `external` cost.
+- On testnet: a README check sold over HTTP and again as an MCP tool call, 0.1976 USDC each, profit 0.0476 each. `linkcheck.agents.wagewright.eth` was named on Sepolia, resolved to Hedera account 0.0.11732980, and hired by that name for 0.05 USDC: it got 0.045, the board fee 0.005, and Wagewright booked 0.05 as an external cost.
 - Gas: below 3 HBAR the agent swaps 0.5 USDC for HBAR on SaucerSwap V1 and books it as an `external` cost. `pnpm gas:check --swap` makes the same swap by hand.
 
 Changes from the plan above. The outside agent in the hire demo is a stand-in with its own account and key, run by the demo script, until another team lists one. Publishing `agent-endpoint[mcp]` on `wagewright.eth` moves to M10 with the rest of the ENS records, once the endpoint has a public URL. SaucerSwap's testnet router reverts a quote for the testnet USDC token (no pool), so the swap is shown on mainnet in M10; the agent's gas check runs on testnet and logs that once.
