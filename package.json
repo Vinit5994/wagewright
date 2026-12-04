@@ -28,7 +28,8 @@
     "agent": "pnpm --filter \"@wagewright/agent^...\" build && pnpm --filter @wagewright/agent run serve",
     "agent:modes": "pnpm --filter \"@wagewright/agent^...\" build && pnpm --filter @wagewright/agent run modes --",
     "job:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run job:demo",
-    "check:buy": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run check:buy"
+    "check:buy": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run check:buy",
+    "hire:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run hire:demo"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

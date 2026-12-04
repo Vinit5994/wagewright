@@ -121,6 +121,8 @@ export function decideAuction(
           ignored.push({ sequence: e.sequence, reason: "sent by another account" });
         else if (m.agent === task.poster)
           ignored.push({ sequence: e.sequence, reason: "poster bid on own task" });
+        else if (task.for && m.agent !== task.for)
+          ignored.push({ sequence: e.sequence, reason: "task is a direct hire of another agent" });
         else if (sealed.has(m.agent))
           ignored.push({ sequence: e.sequence, reason: "second bid from agent" });
         else sealed.set(m.agent, { ...e, commitment: m.commitment });

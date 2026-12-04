@@ -15,7 +15,8 @@
     "auction:demo": "tsx src/auction-demo.ts",
     "settle:demo": "tsx src/settle-demo.ts",
     "job:demo": "tsx src/job-demo.ts",
-    "check:buy": "tsx src/check-buy.ts"
+    "check:buy": "tsx src/check-buy.ts",
+    "hire:demo": "tsx src/hire-demo.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

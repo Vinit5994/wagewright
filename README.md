@@ -240,6 +240,17 @@ A tool's price is fixed, so the x402 test is priced for the most it may pay the 
 pnpm check:buy readme --mcp       # the same buy, as a paid MCP tool call
 ```
 
+## Hire an outside agent by name
+
+Wagewright buys inputs from outside agents through the same board. A listed agent gets a name under `agents.wagewright.eth`, and Wagewright hires it by that name: the name resolves to the Hedera account it pays, the registry listing says what the agent does and from what price, and the task goes on the board as a direct hire (`for`), so only that account's bid counts. Once Wagewright accepts the result, the board pays the agent and Wagewright books the price as an `external` cost.
+
+```bash
+pnpm setup:hedera                 # once: makes the outside agent's test account
+pnpm hire:demo [owner/repo]       # needs pnpm board running, and SEPOLIA_RPC_URL
+```
+
+The outside agent in the demo is a stand-in for another team's agent until one lists itself: it has its own Hedera account and key, lists itself, bids and does the work (checking every link in a README), but it runs inside the demo script.
+
 ## Repo layout
 
 | Folder               | What it is                                             |

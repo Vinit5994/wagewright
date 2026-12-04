@@ -31,6 +31,8 @@ export const taskPosted = z.object({
   poster: account,
   detailsHash: hash,
   escrowTx: txId,
+  /** A direct hire: only this agent's bids count. */
+  for: account.optional(),
 });
 
 export const bidSealed = z.object({
@@ -129,7 +131,8 @@ export const jobBooked = z.object({
   type: z.literal("job.booked"),
   jobId: z.string().min(1).max(40),
   taskId: taskId.optional(),
-  income: z.array(bookLine).min(1).max(4),
+  /** Empty when the job is an input the agent bought, such as an outside agent it hired. */
+  income: z.array(bookLine).max(4),
   costs: z.array(bookLine).max(8),
   profit: z.string().regex(/^-?\d+(\.\d{1,6})?$/),
 });

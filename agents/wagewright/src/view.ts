@@ -79,6 +79,7 @@ export function jobOf(entries: BoardEntry[], taskId: string, opts: ViewOptions):
   const base = { taskId, task, postedAt: posted.consensusAt };
   const none: Job = { ...base, phase: "none" };
   if (task.poster === me || !opts.kinds.includes(task.kind)) return none;
+  if (task.for && task.for !== me) return none;
 
   if (opts.booked.has(taskId)) return { ...base, phase: "booked" };
   const byBoard = mine.filter((e) => e.payer === auctioneer);

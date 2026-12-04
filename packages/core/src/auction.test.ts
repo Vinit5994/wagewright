@@ -37,7 +37,7 @@ function board() {
   };
   return {
     entries,
-    post: (at = 0, taskId = "t1", budget = "1") =>
+    post: (at = 0, taskId = "t1", budget = "1", hire?: string) =>
       add(at, POSTER, {
         v: 1,
         type: "task.posted",
@@ -48,6 +48,7 @@ function board() {
         poster: POSTER,
         detailsHash: h,
         escrowTx: tx,
+        ...(hire ? { for: hire } : {}),
       }),
     seal: (at: number, agent: string, price: string, n: number, payer = agent, taskId = "t1") =>
       add(at, payer, {
@@ -126,6 +127,19 @@ test("late, early, mismatched, over-budget and spoofed bids don't count", () => 
   assert.ok(reasons.includes("price outside 0 to budget"));
   assert.ok(reasons.includes("sent by another account"));
   assert.ok(reasons.includes("poster bid on own task"));
+});
+
+test("a direct hire only counts the hired agent's bid", () => {
+  const b = board();
+  b.post(0, "t1", "1", B);
+  b.seal(3, A, "0.1", 1);
+  b.seal(4, B, "0.5", 2);
+  b.reveal(31, A, "0.1", 1);
+  b.reveal(32, B, "0.5", 2);
+  const out = decideAuction(b.entries, "t1", AFTER);
+  assert.equal(out?.status, "awarded");
+  assert.equal(out?.winner?.agent, B);
+  assert.ok(out?.ignored.some((i) => i.reason === "task is a direct hire of another agent"));
 });
 
 test("no bids reopens once, then the task is refunded", () => {
