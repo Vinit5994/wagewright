@@ -108,6 +108,9 @@ importers:
       '@wagewright/hedera':
         specifier: workspace:*
         version: link:../packages/hedera
+      '@wagewright/specialists':
+        specifier: workspace:*
+        version: link:../agents/specialists
       viem:
         specifier: ^2.58.8
         version: 2.58.8(typescript@6.0.3)(zod@4.6.7)

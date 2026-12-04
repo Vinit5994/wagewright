@@ -190,7 +190,12 @@ export class Wagewright {
       try {
         await this.step(job, econ);
       } catch (err) {
-        this.log(`job ${job.taskId}: ${job.phase} failed, will retry: ${String(err)}`);
+        const why = String(err instanceof Error ? err.message : err);
+        this.note(
+          `${job.taskId}:error`,
+          why,
+          `job ${job.taskId}: ${job.phase} failed, will retry: ${why}`,
+        );
       } finally {
         this.busy.delete(job.taskId);
       }

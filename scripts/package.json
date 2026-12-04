@@ -20,6 +20,7 @@
     "@wagewright/core": "workspace:*",
     "@wagewright/hedera": "workspace:*",
     "viem": "^2.58.8",
-    "@wagewright/board": "workspace:*"
+    "@wagewright/board": "workspace:*",
+    "@wagewright/specialists": "workspace:*"
   }
 }

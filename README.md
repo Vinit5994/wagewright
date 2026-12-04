@@ -155,9 +155,9 @@ Each run prints the USDC balance of the poster, escrow, fee account and bidders 
 
 ## The main agent
 
-`pnpm agent` runs Wagewright. Each second it reads the board and books topics and takes the next step on every job its specialists can do: bid, reveal, hand the work to the specialist, deliver, and once the board pays it, pay the specialist and post `job.booked` with the job's income, costs and profit. Bids and work are saved in `data/agent-state.json`, and everything else comes from the topics, so a restart picks up every job where it left off.
+`pnpm agent` runs Wagewright. Each second it reads the board and books topics and takes the next step on every job its specialists can do: ask the specialist whether it can do the job, bid, reveal, hire the specialist, check the result with the specialist's own checklist (redoing it once if it fails), deliver, and once the board pays it, pay the specialist and post `job.booked` with the job's income, costs and profit. Bids and work are saved in `data/agent-state.json`, and everything else comes from the topics, so a restart picks up every job where it left off.
 
-- **Price:** cost (specialist fee, the model call's quote from the gateway, Hedera fees) times 1 plus the margin, capped at the budget. A job whose budget can't cover cost plus the mode's minimum margin is skipped.
+- **Price:** cost (the specialist's fee, which covers its own model calls, plus Hedera fees) times 1 plus the margin, capped at the budget. A job whose budget can't cover cost plus the mode's minimum margin is skipped.
 - **Margin:** starts at 30%, drops 5 points after each lost auction (not below 10%), and rises 5 points after every 3 wins in a row (up to 60%).
 - **Mode:** runway is the USDC balance divided by the average daily spend on the books topic.
 
@@ -173,13 +173,34 @@ Wagewright posts a `status` message on the books topic whenever its mode changes
 ```bash
 pnpm board                        # terminal 1
 pnpm gateway                      # terminal 2
-pnpm agent                        # terminal 3
+pnpm specialists                  # terminal 3
+pnpm agent                        # terminal 4
 pnpm job:demo                     # posts a README review; checks the books entry and every balance
 pnpm agent:modes                  # what the agent would do at each balance, from its real spending
 pnpm agent:modes --spend 1        # the same at an assumed 1 USDC a day
 ```
 
 `pnpm agent:modes` reads the topics and the balance only; it moves no money and posts nothing. `AGENT_BALANCE_OVERRIDE` in `.env` makes a running agent act as if it held that balance, and keeps its `status` messages off the books topic so no made-up balance is published.
+
+## The specialists
+
+`pnpm specialists` runs the three specialists as one service on localhost, which only the main agent calls. Each has its own Hedera account and pays the gateway for its own model calls, and the main agent pays each a fixed fee per job. Every specialist has `estimate` (free: can it do the job, and what will it cost), `solve` and `checklist` (what the main agent runs on the result before delivering it). The checks come from rules and data; the model only writes the summary.
+
+| Specialist      | Task details                          | What it checks                                                                                                         | Fee  |
+| --------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---- |
+| Ledger Auditor  | `{ account: "0.0.x", days? }`         | from the mirror node: live account, holds USDC, trades, earns from others, earns more than it spends, books on a topic | 0.4  |
+| x402 Tester     | `{ url, method?, body?, maxPrice? }`  | asks for payment, takes USDC on Hedera, price within the cap, delivers once paid, payment settled on Hedera            | 0.25 |
+| README Reviewer | `{ repo: "owner/name" }` or `{ url }` | setup steps, how it works, demo link, deployed addresses, what it's built with, license                                | 0.15 |
+
+Addresses in task details come from anyone, so specialists only fetch public `https` hosts (our own gateway aside), with time and size limits. The x402 Tester pays at most 0.05 USDC per test, and only on Hedera.
+
+```bash
+pnpm job:demo readme --fund       # README Reviewer on a public GitHub README (--repo owner/name)
+pnpm job:demo audit --fund        # Ledger Auditor on Wagewright's own account (--account 0.0.x)
+pnpm job:demo x402 --fund         # x402 Tester pays and checks our gateway's x402 endpoint
+```
+
+`--fund` gives a specialist 0.2 test USDC from the demo poster when it has less than 0.05, since it pays for model calls before it's paid its fee.
 
 ## Repo layout
 

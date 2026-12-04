@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fromMicros, loadConfig, requireConfig, toMicros } from "@wagewright/core";
+import { fromMicros, gatewayUrl, loadConfig, requireConfig, toMicros } from "@wagewright/core";
+import type { Report } from "@wagewright/specialists";
 import { DetailsStore } from "@wagewright/core/store";
 import { waitForTask } from "@wagewright/board/bidder";
 import {
@@ -18,17 +18,42 @@ import { repoRoot } from "./env.js";
 
 /**
  * One real job for the main agent on testnet. The demo poster escrows a budget and
- * posts a README review; Wagewright bids, hands it to the README Reviewer, delivers,
- * gets paid, pays the reviewer and books the profit. The script checks the books
- * entry and every balance.
+ * posts a task; Wagewright bids, hires the specialist, checks the result, delivers,
+ * gets paid, pays the specialist and books the profit. The script checks the books
+ * entry and every balance, the specialist's own spending included.
  *
- *   pnpm board      (terminal 1)
- *   pnpm gateway    (terminal 2)
- *   pnpm agent      (terminal 3)
- *   pnpm job:demo [budget]
+ *   pnpm board          (terminal 1)
+ *   pnpm gateway        (terminal 2)
+ *   pnpm specialists    (terminal 3)
+ *   pnpm agent          (terminal 4)
+ *   pnpm job:demo [readme|audit|x402] [budget] [--repo owner/name] [--account 0.0.x] [--fund]
+ *
+ * A specialist pays for its model calls before it is paid its fee, so it needs a little
+ * USDC of its own. --fund moves 0.2 test USDC from the demo poster to it first when it
+ * has less than 0.05.
+ *
+ * readme  the README Reviewer checks a public GitHub README
+ * audit   the Ledger Auditor checks an account against the prize's rules (Wagewright's own by default)
+ * x402    the x402 Tester pays and checks our own model gateway's x402 endpoint
  */
 
-const budget = fromMicros(toMicros(process.argv[2] ?? "1"));
+type Kind = "readme" | "audit" | "x402";
+const args = process.argv.slice(2);
+const flag = (name: string) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args.splice(i, 2)[1] : undefined;
+};
+const fund = args.includes("--fund") ? (args.splice(args.indexOf("--fund"), 1), true) : false;
+const repo = flag("--repo") ?? "hiero-ledger/hiero-sdk-js";
+const auditAccount = flag("--account");
+const which = (args[0] ?? "readme") as Kind;
+if (!["readme", "audit", "x402"].includes(which)) {
+  console.error(
+    "Usage: pnpm job:demo [readme|audit|x402] [budget] [--repo owner/name] [--account 0.0.x]",
+  );
+  process.exit(1);
+}
+const budget = fromMicros(toMicros(args[1] ?? "1"));
 const cfg = loadConfig();
 const c = requireConfig(
   cfg,
@@ -39,6 +64,8 @@ const c = requireConfig(
   "MAIN_AGENT_ID",
   "GATEWAY_ID",
   "README_REVIEWER_ID",
+  "LEDGER_AUDITOR_ID",
+  "X402_TESTER_ID",
   "DEMO_POSTER_ID",
   "DEMO_POSTER_KEY",
 );
@@ -49,13 +76,46 @@ const posterClient = makeClient(net.network, poster);
 const store = new DetailsStore(join(repoRoot(), "data", "details.db"));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, Math.max(0, ms)));
 
+const JOBS = {
+  readme: {
+    kind: "readme-review" as const,
+    worker: c.README_REVIEWER_ID,
+    role: "README Reviewer",
+    title: `Check the README of ${repo} against a hackathon submission checklist`,
+    details: () => ({ repo }),
+  },
+  audit: {
+    kind: "ledger-audit" as const,
+    worker: c.LEDGER_AUDITOR_ID,
+    role: "Ledger Auditor",
+    title: "Check this account against the Most Profitable Agent rules",
+    details: () => ({ account: auditAccount ?? c.MAIN_AGENT_ID, days: 7 }),
+  },
+  x402: {
+    kind: "x402-test" as const,
+    worker: c.X402_TESTER_ID,
+    role: "x402 Tester",
+    title: "Pay and check the model gateway's x402 endpoint",
+    details: () => ({
+      url: `${gatewayUrl(cfg)}/v1/messages`,
+      method: "POST",
+      body: {
+        messages: [{ role: "user", content: "Reply with the single word OK." }],
+        max_tokens: 16,
+      },
+      maxPrice: "0.01",
+    }),
+  },
+};
+const job = JOBS[which];
+
 const names: Record<string, string> = {
   [c.DEMO_POSTER_ID]: "demo poster",
   [c.ESCROW_ID]: "escrow",
   [c.BOARD_FEE_ID]: "board fee",
   [c.MAIN_AGENT_ID]: "Wagewright",
   [c.GATEWAY_ID]: "model gateway",
-  [c.README_REVIEWER_ID]: "README Reviewer",
+  [job.worker]: job.role,
 };
 
 const fail = (why: string): never => {
@@ -107,11 +167,31 @@ async function main() {
   if (have < toMicros(budget)) {
     fail(`The demo poster ${poster.accountId} has ${fromMicros(have)} USDC and needs ${budget}.`);
   }
+  const float = await tokenBalanceMicros(net, job.worker, token);
+  if (float < 50_000n) {
+    if (!fund) {
+      fail(
+        `The ${job.role} ${job.worker} has ${fromMicros(float)} USDC and pays for its own model calls.` +
+          ` Run again with --fund to move 0.2 test USDC from the demo poster to it.`,
+      );
+    }
+    const tx = await transferUsdc(posterClient, {
+      tokenId: token,
+      from: poster,
+      to: job.worker,
+      amount: "0.2",
+      memo: `Wagewright float ${job.role}`,
+    });
+    console.log(`funded the ${job.role} with 0.2 USDC  ${hashscan.transaction(net, tx)}`);
+    for (let i = 0; i < 10 && (await tokenBalanceMicros(net, job.worker, token)) === float; i++) {
+      await sleep(2000);
+    }
+  }
   const watched = Object.keys(names);
   const before = await balances(watched);
 
-  const taskId = `job-${Date.now().toString(36)}`;
-  console.log(`job demo: ${taskId}, a README review with a ${budget} USDC budget`);
+  const taskId = `${which}-${Date.now().toString(36)}`;
+  console.log(`job demo: ${taskId}, ${job.kind} with a ${budget} USDC budget`);
   const escrowTx = await transferUsdc(posterClient, {
     tokenId: token,
     from: poster,
@@ -123,16 +203,12 @@ async function main() {
 
   const boardStart = await lastSequence(c.BOARD_TOPIC_ID);
   const booksStart = await lastSequence(c.BOOKS_TOPIC_ID);
-  const readme = readFileSync(join(repoRoot(), "README.md"), "utf8").slice(0, 2500);
-  const detailsHash = store.put("task", {
-    title: "Check this README against the ETHGlobal submission checklist",
-    readme,
-  });
+  const detailsHash = store.put("task", { title: job.title, ...job.details() });
   await publish(posterClient, c.BOARD_TOPIC_ID, {
     v: 1,
     type: "task.posted",
     taskId,
-    kind: "readme-review",
+    kind: job.kind,
     budget,
     deadline: new Date(Date.now() + 3600_000).toISOString(),
     poster: poster.accountId,
@@ -164,13 +240,21 @@ async function main() {
     180_000,
   );
   if (result?.message?.type !== "result.submitted") {
-    return fail("Wagewright didn't deliver within 3 min. Is `pnpm gateway` running?");
+    return fail(
+      "Wagewright didn't deliver within 3 min. Are `pnpm gateway` and `pnpm specialists` running?",
+    );
   }
   const body = store.get(result.message.resultHash)?.body;
-  console.log("  delivered   Wagewright's result:");
-  const text =
-    (body && (JSON.parse(body) as { text?: string }).text) ?? "(result not in the local store)";
-  for (const line of text.trim().split("\n").slice(0, 12)) console.log(`              ${line}`);
+  if (!body) return fail("The result isn't in the local details store.");
+  const report = JSON.parse(body) as Report;
+  console.log(`  delivered   the ${report.by}'s report on ${report.subject}: ${report.verdict}`);
+  for (const ch of report.checks) {
+    console.log(`              ${ch.status.padEnd(8)} ${ch.label}: ${ch.detail}`);
+  }
+  for (const line of report.summary.split("\n").filter(Boolean).slice(0, 8)) {
+    console.log(`              ${line}`);
+  }
+  for (const sp of report.spend) console.log(`              spent ${sp.amount} USDC on ${sp.what}`);
 
   await publish(posterClient, c.BOARD_TOPIC_ID, {
     v: 1,
@@ -200,33 +284,30 @@ async function main() {
   );
   if (booked?.message?.type !== "job.booked")
     return fail("Wagewright didn't book the job within 90 s.");
-  const job = booked.message;
+  const entry = booked.message;
   console.log("\n  Booked on the books topic:");
-  for (const l of job.income) console.log(`    + ${l.amount.padStart(8)}  ${l.what} (${l.kind})`);
-  for (const l of job.costs) console.log(`    - ${l.amount.padStart(8)}  ${l.what} (${l.kind})`);
-  console.log(`    = ${job.profit.padStart(8)}  profit`);
+  for (const l of entry.income) console.log(`    + ${l.amount.padStart(8)}  ${l.what} (${l.kind})`);
+  for (const l of entry.costs) console.log(`    - ${l.amount.padStart(8)}  ${l.what} (${l.kind})`);
+  console.log(`    = ${entry.profit.padStart(8)}  profit`);
 
   // Checks: the books add up, and every balance moved by what the books say.
   const sum = (lines: { amount: string }[]) => lines.reduce((s, l) => s + toMicros(l.amount), 0n);
-  const fee = job.costs.find((l) => l.what.startsWith("README Reviewer"));
-  const model = job.costs.find((l) => l.what === "model call");
+  const fee = entry.costs.find((l) => l.what === `${job.role} fee`);
+  const spent = report.spend.reduce((s, l) => s + toMicros(l.amount), 0n);
   const checks: [string, boolean][] = [
-    ["profit = income - costs", toMicros(job.profit) === sum(job.income) - sum(job.costs)],
-    ["income = the board's payout", job.income[0]?.amount === paid.message.amount],
-    ["the reviewer's fee is booked", !!fee],
+    ["profit = income - costs", toMicros(entry.profit) === sum(entry.income) - sum(entry.costs)],
+    ["income = the board's payout", entry.income[0]?.amount === paid.message.amount],
+    [`the ${job.role}'s fee is booked`, !!fee],
   ];
   const expected = new Map<string, bigint>(watched.map((id) => [id, 0n]));
   expected.set(c.DEMO_POSTER_ID, -toMicros(price));
-  expected.set(c.MAIN_AGENT_ID, toMicros(job.profit));
-  expected.set(c.README_REVIEWER_ID, fee ? toMicros(fee.amount) : 0n);
-  expected.set(c.GATEWAY_ID, model ? toMicros(model.amount) : 0n);
+  expected.set(c.MAIN_AGENT_ID, toMicros(entry.profit));
+  // The specialist earns its fee and pays its own model calls (and, for x402, the endpoint).
+  expected.set(job.worker, (fee ? toMicros(fee.amount) : 0n) - spent);
+  expected.set(c.GATEWAY_ID, spent);
 
   let after = await balances(watched);
-  for (
-    let i = 0;
-    i < 10 && after.get(c.README_REVIEWER_ID) === before.get(c.README_REVIEWER_ID);
-    i++
-  ) {
+  for (let i = 0; i < 10 && after.get(c.MAIN_AGENT_ID) === before.get(c.MAIN_AGENT_ID); i++) {
     await sleep(2000);
     after = await balances(watched);
   }
@@ -235,7 +316,8 @@ async function main() {
     const b = before.get(id)!;
     const a = after.get(id)!;
     const want = expected.get(id)!;
-    // The gateway may sell other calls meanwhile, so it only has to have grown by at least this.
+    // Every payment here goes to our gateway; it may sell other calls meanwhile, so it only
+    // has to have grown by at least this.
     const good = id === c.GATEWAY_ID ? a - b >= want : a - b === want;
     checks.push([`${names[id]} balance`, good]);
     console.log(
@@ -246,7 +328,7 @@ async function main() {
   const ok = checks.every(([, good]) => good);
   for (const [what, good] of checks.slice(0, 3))
     console.log(`  ${good ? "ok   " : "WRONG"} ${what}`);
-  console.log(`\n  ${ok ? "PASS" : "FAIL"}: Wagewright earned ${job.profit} USDC on ${taskId}`);
+  console.log(`\n  ${ok ? "PASS" : "FAIL"}: Wagewright earned ${entry.profit} USDC on ${taskId}`);
   console.log(`  Books: ${hashscan.topic(net, c.BOOKS_TOPIC_ID)}`);
   console.log(`  Agent: ${hashscan.account(net, c.MAIN_AGENT_ID)}`);
   posterClient.close();
