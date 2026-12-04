@@ -75,3 +75,28 @@ export async function tokenBalanceMicros(
   const b = await getAccountBalance(net, accountId);
   return BigInt(b.tokens.find((t) => t.token_id === tokenId)?.balance ?? 0);
 }
+
+/** "0.0.5-1700000000-000000001" -> "0.0.5@1700000000.000000001", the SDK's form. */
+export function sdkTxId(mirrorId: string): string {
+  const [account, sec, nanos] = mirrorId.split("-");
+  return `${account}@${sec}.${nanos}`;
+}
+
+/**
+ * Finds a successful transaction with this exact memo among an account's recent
+ * transactions (newest first). The board uses it so a restart never pays twice.
+ */
+export async function findTransactionByMemo(
+  net: NetworkInfo,
+  accountId: string,
+  memo: string,
+  limit = 100,
+): Promise<string | undefined> {
+  const data = await getJson<{
+    transactions: { transaction_id: string; memo_base64: string; result: string }[];
+  }>(`${net.mirrorNodeUrl}/api/v1/transactions?account.id=${accountId}&order=desc&limit=${limit}`);
+  const match = data.transactions.find(
+    (t) => t.result === "SUCCESS" && Buffer.from(t.memo_base64 ?? "", "base64").toString() === memo,
+  );
+  return match ? sdkTxId(match.transaction_id) : undefined;
+}

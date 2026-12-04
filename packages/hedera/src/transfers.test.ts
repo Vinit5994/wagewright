@@ -36,3 +36,8 @@ test("zero legs are dropped and repeat recipients merged", () => {
 test("paying yourself is refused", () => {
   assert.throws(() => splitLines("0.0.9", [{ to: "0.0.9", amount: "1" }]), /itself/);
 });
+
+test("mirror and SDK transaction ids convert both ways", async () => {
+  const { sdkTxId } = await import("./mirror.js");
+  assert.equal(sdkTxId("0.0.5-1700000000-000000001"), "0.0.5@1700000000.000000001");
+});
