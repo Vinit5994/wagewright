@@ -96,6 +96,19 @@ export const configSchema = z.object({
       .regex(/^\d+(\.\d{1,6})?$/)
       .default("1"),
   ),
+  /** Below this much HBAR, the main agent buys more with USDC on SaucerSwap. */
+  AGENT_MIN_HBAR: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().nonnegative().default(3),
+  ),
+  /** USDC the main agent spends per gas top-up. */
+  AGENT_GAS_SWAP_USDC: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .regex(/^\d+(\.\d{1,6})?$/)
+      .default("0.5"),
+  ),
   /** Pretend balance for trying the modes without moving money. Leave empty normally. */
   AGENT_BALANCE_OVERRIDE: z.preprocess(
     (v) => (v === "" ? undefined : v),

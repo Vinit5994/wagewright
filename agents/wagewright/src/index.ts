@@ -16,17 +16,21 @@ import { Bidder } from "@wagewright/board/bidder";
 import { SPECIALISTS, type Report } from "@wagewright/specialists";
 import {
   findTransactionByMemo,
+  getAccountBalance,
   hashscan,
   makeClient,
   networkInfo,
   publish,
+  quoteUsdcForHbar,
   signer,
   subscribe,
+  swapUsdcForHbar,
   tokenBalanceMicros,
   transferUsdc,
 } from "@wagewright/hedera";
 import { Wagewright, hiresByKind, type AgentDeps } from "./agent.js";
 import { bookSale, offersFrom } from "./checks.js";
+import { GasKeeper } from "./gas.js";
 import { createSales } from "./sales.js";
 import { AgentState } from "./state.js";
 import type { Job } from "./view.js";
@@ -207,7 +211,29 @@ sales.listen(cfg.AGENT_SALES_PORT, () => {
   console.log(`Selling checks over x402 at ${salesUrl(cfg)}/v1/checks`);
 });
 
+// Gas: when HBAR runs low, buy more with USDC on SaucerSwap, so the agent pays its own fees.
+const gas = new GasKeeper(
+  {
+    minHbar: cfg.AGENT_MIN_HBAR,
+    swapUsdc: cfg.AGENT_GAS_SWAP_USDC,
+    reserveMicros: toMicros(cfg.AGENT_RESERVE_USDC),
+  },
+  {
+    hbarTinybars: async () => BigInt((await getAccountBalance(net, me.accountId)).hbarTinybars),
+    usdcMicros: () => tokenBalanceMicros(net, me.accountId, cfg.USDC_TOKEN_ID),
+    quote: (usdcIn) => quoteUsdcForHbar(net, usdcIn),
+    swap: async (usdcIn, minTinybars) =>
+      swapUsdcForHbar(client, net, me, await quoteUsdcForHbar(net, usdcIn), minTinybars),
+    postBooks: deps.postBooks,
+    now: () => Date.now(),
+    log,
+  },
+);
+void gas.check();
+const gasTimer = setInterval(() => void gas.check(), 10 * 60_000);
+
 const stop = () => {
+  clearInterval(gasTimer);
   agent.stop();
   bidder.close();
   client.close();

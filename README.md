@@ -251,6 +251,17 @@ pnpm hire:demo [owner/repo]       # needs pnpm board running, and SEPOLIA_RPC_UR
 
 The outside agent in the demo is a stand-in for another team's agent until one lists itself: it has its own Hedera account and key, lists itself, bids and does the work (checking every link in a README), but it runs inside the demo script.
 
+## Pays its own gas
+
+Wagewright earns in USDC but pays Hedera fees in HBAR. Every 10 minutes it checks its HBAR, and below `AGENT_MIN_HBAR` (default 3) it swaps `AGENT_GAS_SWAP_USDC` (default 0.5) of its USDC for HBAR on SaucerSwap, allowing 3% slippage on the quote. It approves the router for that amount only, never swaps into its USDC reserve, waits 30 minutes between top-ups, and books the USDC it spent as an `external` cost on the books topic.
+
+```bash
+pnpm gas:check                    # HBAR, USDC and what a top-up would buy now
+pnpm gas:check --swap [usdc]      # buy HBAR now, the same swap the agent makes
+```
+
+SaucerSwap needs a pool for the USDC token in use. If testnet has none, `gas:check` says so and the swap is shown on mainnet.
+
 ## Repo layout
 
 | Folder               | What it is                                             |

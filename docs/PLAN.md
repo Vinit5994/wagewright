@@ -225,6 +225,15 @@ Changes from the plan above. The specialists' fee covers their own model calls a
 
 **Done when:** an outside client pays for a check, and the agent's own swap and outside hire both show on HashScan.
 
+**Built (Dec 5), waiting on testnet runs:**
+
+- Direct sales: Wagewright sells the three checks over x402 at `POST /checks/:kind` (port 8404), priced as in the auction, with no board fee, and books each sale. `pnpm check:buy <kind>` is the outside client.
+- MCP: the same checks are paid MCP tools at `/mcp` (`@x402/mcp`), with free `list_checks` and `quote_check`. Bad details are refused before any payment, and a failed check is not charged. `pnpm check:buy <kind> --mcp` buys one as an MCP client.
+- Outside hire: `pnpm hire:demo` names a listed outside agent `linkcheck.agents.wagewright.eth`, resolves the name to its Hedera account, posts a direct hire (`for`, so only that account's bid counts), and books the payout as an `external` cost.
+- Gas: below 3 HBAR the agent swaps 0.5 USDC for HBAR on SaucerSwap V1 and books it as an `external` cost. `pnpm gas:check --swap` makes the same swap by hand.
+
+Changes from the plan above. The outside agent in the hire demo is a stand-in with its own account and key, run by the demo script, until another team lists one. Publishing `agent-endpoint[mcp]` on `wagewright.eth` moves to M10 with the rest of the ENS records, once the endpoint has a public URL. Whether SaucerSwap's testnet has a pool for this USDC token is unknown; if not, the swap is shown on mainnet in M10.
+
 ## M9 Web app in design A
 
 **Goal:** the nine designed pages, on live data.
