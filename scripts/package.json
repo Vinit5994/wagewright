@@ -18,11 +18,15 @@
     "check:buy": "tsx src/check-buy.ts"
   },
   "dependencies": {
-    "@wagewright/core": "workspace:*",
-    "@wagewright/hedera": "workspace:*",
-    "viem": "^2.58.8",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@wagewright/board": "workspace:*",
+    "@wagewright/core": "workspace:*",
+    "@wagewright/gateway": "workspace:*",
+    "@wagewright/hedera": "workspace:*",
     "@wagewright/specialists": "workspace:*",
-    "@wagewright/gateway": "workspace:*"
+    "@x402/core": "2.33.0",
+    "@x402/hedera": "2.33.0",
+    "@x402/mcp": "2.33.0",
+    "viem": "^2.58.8"
   }
 }

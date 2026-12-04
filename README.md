@@ -222,6 +222,24 @@ pnpm check:buy x402               # buy an x402 test of our gateway
 
 `check:buy` pays from the demo poster, so its sales are internal. Set `CHECK_BUYER_ID` and `CHECK_BUYER_KEY` to buy from another Hedera account, as an outside client would.
 
+### Over MCP
+
+The same checks are paid MCP tools at `POST /mcp` (stateless Streamable HTTP), so an agent with an x402 MCP client can find them, get a price and pay in one tool call.
+
+| Tool                | Paid        | Arguments                                     |
+| ------------------- | ----------- | --------------------------------------------- |
+| `list_checks`       | no          | none                                          |
+| `quote_check`       | no          | `{ tool, args }`                              |
+| `buy_readme_review` | 0.1976 USDC | `{ repo }`                                    |
+| `buy_ledger_audit`  | 0.5226 USDC | `{ account, days? }`                          |
+| `buy_x402_test`     | 0.3406 USDC | `{ url, method?, body?, maxPrice? }` (≤ 0.01) |
+
+A tool's price is fixed, so the x402 test is priced for the most it may pay the endpoint. Bad arguments are refused before payment, and a failed check returns an error that is never settled.
+
+```bash
+pnpm check:buy readme --mcp       # the same buy, as a paid MCP tool call
+```
+
 ## Repo layout
 
 | Folder               | What it is                                             |

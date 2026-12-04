@@ -8,6 +8,11 @@ import {
   type MessageOf,
 } from "@wagewright/core";
 import { payingFetch, settlementOf } from "@wagewright/gateway/client";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import type { Network } from "@x402/core/types";
+import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
+import { ExactHederaScheme } from "@x402/hedera/exact/client";
+import { createx402MCPClient } from "@x402/mcp";
 import type { Report } from "@wagewright/specialists";
 import {
   hashscan,
@@ -25,7 +30,10 @@ import {
  * Then it checks the sale on the books topic and every balance.
  *
  *   pnpm gateway, pnpm specialists, pnpm agent   (running)
- *   pnpm check:buy [readme|audit|x402] [--repo owner/name] [--account 0.0.x] [--fund]
+ *   pnpm check:buy [readme|audit|x402] [--repo owner/name] [--account 0.0.x] [--fund] [--mcp]
+ *
+ * With --mcp it buys through the agent's MCP endpoint (a paid tool call) instead
+ * of the HTTP route.
  *
  * It pays from the demo poster, which is one of ours, so the sale is booked as
  * internal. Set CHECK_BUYER_ID and CHECK_BUYER_KEY to pay from another account
@@ -38,12 +46,17 @@ const flag = (name: string) => {
   const i = args.indexOf(name);
   return i >= 0 ? args.splice(i, 2)[1] : undefined;
 };
-const fund = args.includes("--fund") ? (args.splice(args.indexOf("--fund"), 1), true) : false;
+const has = (name: string) =>
+  args.includes(name) ? (args.splice(args.indexOf(name), 1), true) : false;
+const fund = has("--fund");
+const viaMcp = has("--mcp");
 const repo = flag("--repo") ?? "hiero-ledger/hiero-sdk-js";
 const auditAccount = flag("--account");
 const which = (args[0] ?? "readme") as Kind;
 if (!["readme", "audit", "x402"].includes(which)) {
-  console.error("Usage: pnpm check:buy [readme|audit|x402] [--repo owner/name] [--account 0.0.x]");
+  console.error(
+    "Usage: pnpm check:buy [readme|audit|x402] [--repo owner/name] [--account 0.0.x] [--fund] [--mcp]",
+  );
   process.exit(1);
 }
 
@@ -73,18 +86,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const CHECKS = {
   readme: {
     kind: "readme-review",
+    tool: "buy_readme_review",
     worker: c.README_REVIEWER_ID,
     role: "README Reviewer",
     details: () => ({ repo }),
   },
   audit: {
     kind: "ledger-audit",
+    tool: "buy_ledger_audit",
     worker: c.LEDGER_AUDITOR_ID,
     role: "Ledger Auditor",
     details: () => ({ account: auditAccount ?? c.MAIN_AGENT_ID, days: 7 }),
   },
   x402: {
     kind: "x402-test",
+    tool: "buy_x402_test",
     worker: c.X402_TESTER_ID,
     role: "x402 Tester",
     details: () => ({
@@ -128,20 +144,96 @@ async function lastSequence(topicId: string): Promise<number> {
   }
 }
 
+interface Bought {
+  sold: { checkId: string; price: string; report: Report };
+  tx?: string;
+}
+
+/** Buys over the HTTP route. */
+function httpBuyer() {
+  return {
+    async quote(details: unknown): Promise<string> {
+      const list = await fetch(`${sales}/v1/checks`).catch(() => undefined);
+      if (!list?.ok) fail(`Can't reach ${sales}/v1/checks. Is \`pnpm agent\` running?`);
+      const quoted = await fetch(`${sales}/v1/checks/quote`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: check.kind, details }),
+      });
+      const q = (await quoted.json()) as { price?: string; error?: string };
+      if (!quoted.ok || !q.price) return fail(`No quote: ${q.error ?? quoted.status}`);
+      return q.price;
+    },
+    async pay(details: unknown, price: string): Promise<Bought> {
+      const pay = payingFetch(
+        { network: net.network, accountId: buyer.id, key: buyer.key },
+        { maxPerPayment: price },
+      );
+      const res = await pay(`${sales}/v1/checks/${check.kind}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(details),
+      });
+      if (!res.ok) fail(`The check answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      return { sold: (await res.json()) as Bought["sold"], tx: settlementOf(res)?.tx };
+    },
+  };
+}
+
+/** Buys through the MCP endpoint: a paid tool call, the way an agent with an MCP client would. */
+async function mcpBuyer() {
+  const network = `hedera:${net.network}` as Network;
+  const key = PrivateKey.fromStringECDSA(buyer.key.replace(/^0x/, ""));
+  let cap = 0n;
+  const client = createx402MCPClient({
+    name: "wagewright-check-buy",
+    version: "1.0.0",
+    schemes: [
+      {
+        network,
+        client: new ExactHederaScheme(createClientHederaSigner(buyer.id, key, { network })),
+      },
+    ],
+    // Only pay on our network, and never more than the quote.
+    policies: [
+      (_v, reqs) => reqs.filter((r) => r.network === network && BigInt(r.amount ?? "0") <= cap),
+    ],
+    autoPayment: true,
+  });
+  await client
+    .connect(new StreamableHTTPClientTransport(new URL(`${sales}/mcp`)))
+    .catch(() => fail(`Can't reach ${sales}/mcp. Is \`pnpm agent\` running?`));
+  const text = (r: { content: unknown }) =>
+    (r.content as { type: string; text?: string }[]).find((x) => x.type === "text")?.text ?? "";
+  const args = (details: unknown) => {
+    const d = details as Record<string, unknown>;
+    return check.tool === "buy_x402_test" ? { ...d, maxPrice: "0.01" } : d;
+  };
+  return {
+    async quote(details: unknown): Promise<string> {
+      const r = await client.callTool("quote_check", { tool: check.tool, args: args(details) });
+      const q = JSON.parse(text(r)) as { price?: string; error?: string };
+      if (r.isError || !q.price) return fail(`No quote: ${q.error ?? text(r)}`);
+      return q.price;
+    },
+    async pay(details: unknown, price: string): Promise<Bought> {
+      cap = toMicros(price);
+      const r = await client.callTool(check.tool, args(details));
+      await client.close();
+      if (r.isError) fail(`The tool call failed: ${text(r).slice(0, 300)}`);
+      return { sold: JSON.parse(text(r)) as Bought["sold"], tx: r.paymentResponse?.transaction };
+    },
+  };
+}
+
 async function main() {
   // 1. The price list and a quote: both free.
-  const list = await fetch(`${sales}/v1/checks`).catch(() => undefined);
-  if (!list?.ok) fail(`Can't reach ${sales}/v1/checks. Is \`pnpm agent\` running?`);
   const details = check.details();
-  const quoted = await fetch(`${sales}/v1/checks/quote`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ kind: check.kind, details }),
-  });
-  const q = (await quoted.json()) as { price?: string; error?: string };
-  if (!quoted.ok || !q.price) return fail(`No quote: ${q.error ?? quoted.status}`);
+  const buy = viaMcp ? await mcpBuyer() : httpBuyer();
+  const price = await buy.quote(details);
   console.log(
-    `check buy: ${check.kind} from Wagewright at ${q.price} USDC, paid by the ${buyer.name}`,
+    `check buy: ${check.kind} from Wagewright at ${price} USDC, paid by the ${buyer.name}` +
+      (viaMcp ? `, over MCP (${check.tool})` : ""),
   );
 
   // A specialist pays for its model calls before it is paid, so it needs a little USDC.
@@ -173,18 +265,7 @@ async function main() {
   const booksStart = await lastSequence(c.BOOKS_TOPIC_ID);
 
   // 2. Pay and get the report, in one request.
-  const pay = payingFetch(
-    { network: net.network, accountId: buyer.id, key: buyer.key },
-    { maxPerPayment: q.price },
-  );
-  const res = await pay(`${sales}/v1/checks/${check.kind}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(details),
-  });
-  if (!res.ok) return fail(`The check answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const sold = (await res.json()) as { checkId: string; price: string; report: Report };
-  const tx = settlementOf(res)?.tx;
+  const { sold, tx } = await buy.pay(details, price);
   console.log(`  paid        ${sold.price} USDC  ${tx ? hashscan.transaction(net, tx) : ""}`);
   const report = sold.report;
   console.log(

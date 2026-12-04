@@ -4,6 +4,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import type { AssetAmount, Network } from "@x402/core/types";
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 import { fromMicros, toMicros, type TaskKind } from "@wagewright/core";
+import { mountMcp } from "./mcp.js";
 
 /**
  * Direct check sales over x402: no auction. A buyer posts the check's details,
@@ -14,6 +15,7 @@ import { fromMicros, toMicros, type TaskKind } from "@wagewright/core";
  *   GET  /v1/checks          free: what's for sale, at what price, and what to send
  *   POST /v1/checks/quote    free: the price for these details, or why it can't be done
  *   POST /v1/checks/<kind>   paid: runs the check
+ *   POST /mcp                the same checks as MCP tools, paid over x402 (see mcp.ts)
  */
 
 export const SALES_MARGIN = 0.3;
@@ -62,6 +64,18 @@ export interface Sold {
   tx: string;
 }
 
+/** What a paid check sends back. */
+export interface Sale extends SaleResult {
+  checkId: string;
+  kind: TaskKind;
+  price: string;
+}
+
+export type Performed =
+  { ok: true; sale: Sale } | { ok: false; status: 400 | 502 | 503; error: string };
+
+export type Quote = { ok: true; offer: Offer; price: string } | { ok: false; reason: string };
+
 export interface SalesOptions {
   network: "testnet" | "mainnet";
   /** The agent's account, which receives the USDC. */
@@ -77,6 +91,8 @@ export interface SalesOptions {
   maxConcurrent?: number;
   newId?: () => string;
   syncFacilitatorOnStart?: boolean;
+  /** Also sell the checks as paid MCP tools at /mcp (default on). */
+  mcp?: boolean;
 }
 
 const KIND = /^[a-z0-9-]{1,32}$/;
@@ -89,12 +105,43 @@ export function createSales(opts: SalesOptions): Express {
     (() => `check-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`);
   let running = 0;
 
-  const quote = (kind: TaskKind, details: unknown) => {
+  const quote = (kind: TaskKind, details: unknown): Quote => {
     const offer = opts.offers.get(kind);
     if (!offer) return { ok: false as const, reason: `no check of kind ${kind}` };
     const look = offer.look(details);
     if (!look.ok) return look;
     return { ok: true as const, offer, price: checkPrice(offer.fee, look.outside) };
+  };
+
+  /** Runs one paid check. Never throws: a failure is an error the buyer isn't charged for. */
+  const perform = async (kind: TaskKind, details: unknown): Promise<Performed> => {
+    const q = quote(kind, details);
+    if (!q.ok) return { ok: false, status: 400, error: q.reason };
+    if (running >= maxConcurrent) {
+      return {
+        ok: false,
+        status: 503,
+        error: "Busy with other checks, so you were not charged. Try again shortly.",
+      };
+    }
+    running += 1;
+    const checkId = newId();
+    try {
+      const done = await opts.run({ checkId, kind, details, price: q.price });
+      return {
+        ok: true,
+        sale: { checkId, kind, price: q.price, resultHash: done.resultHash, report: done.report },
+      };
+    } catch (err) {
+      console.error(`sale ${checkId}:`, err instanceof Error ? err.message : err);
+      return {
+        ok: false,
+        status: 502,
+        error: "The check didn't complete, so you were not charged.",
+      };
+    } finally {
+      running -= 1;
+    }
   };
 
   const server = new x402ResourceServer(opts.facilitator).register(
@@ -197,26 +244,23 @@ export function createSales(opts: SalesOptions): Express {
 
   // Runs only once the payment is verified. Any error status cancels settlement: no charge.
   app.post("/v1/checks/:kind", async (req: Request, res: Response) => {
-    const kind = String(req.params.kind) as TaskKind;
-    const q = quote(kind, req.body);
-    if (!q.ok) return void res.status(400).json({ error: q.reason });
-    if (running >= maxConcurrent) {
-      return void res
-        .status(503)
-        .json({ error: "Busy with other checks, so you were not charged. Try again shortly." });
-    }
-    running += 1;
-    const checkId = newId();
-    try {
-      const done = await opts.run({ checkId, kind, details: req.body, price: q.price });
-      res.json({ checkId, kind, price: q.price, resultHash: done.resultHash, report: done.report });
-    } catch (err) {
-      console.error(`sale ${checkId}:`, err instanceof Error ? err.message : err);
-      res.status(502).json({ error: "The check didn't complete, so you were not charged." });
-    } finally {
-      running -= 1;
-    }
+    const done = await perform(String(req.params.kind) as TaskKind, req.body);
+    if (done.ok) return void res.json(done.sale);
+    res.status(done.status).json({ error: done.error });
   });
+
+  if (opts.mcp !== false) {
+    mountMcp(app, {
+      network,
+      payTo: opts.payTo,
+      usdc: opts.usdc,
+      facilitator: opts.facilitator,
+      offers: opts.offers,
+      quote,
+      perform,
+      onSold: opts.onSold,
+    });
+  }
 
   return app;
 }
