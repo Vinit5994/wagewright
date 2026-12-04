@@ -96,6 +96,28 @@ pnpm setup:ens
 
 Set `SEPOLIA_RPC_URL` in `.env` if the default public RPC is slow, and `ENS_LABEL` if `wagewright.eth` is taken.
 
+## Model gateway (x402)
+
+Every model call an agent makes goes through the gateway and is paid in USDC on Hedera before the answer comes back. Price = list price for the input tokens and the full `max_tokens` of output, plus `GATEWAY_MARGIN`. A refused or failed call is not charged. Each paid call is posted to the books topic as `inference.paid`, marked internal for our own agents and external for anyone else.
+
+```bash
+# In .env: LLM_MODEL, LLM_PRICE_IN_PER_MTOK, LLM_PRICE_OUT_PER_MTOK (list prices, USD per million tokens),
+# and LLM_API_KEY, or leave it empty and sign in once with `ant auth login`.
+# Give the paying agent test USDC: https://faucet.circle.com, network Hedera Testnet.
+
+pnpm gateway                 # terminal 1: serves http://localhost:8402
+pnpm ask "Your question"     # terminal 2: the main agent pays for one call
+pnpm ask --as x402_tester "..."   # pay from another agent in .env
+```
+
+| Route               | Paid | What it does                                                                         |
+| ------------------- | ---- | ------------------------------------------------------------------------------------ |
+| `POST /v1/messages` | yes  | `{ system?, messages: [{role, content}], max_tokens? }`, answers with text and usage |
+| `POST /v1/quote`    | no   | Same body, answers with the USDC price                                               |
+| `GET /health`       | no   | Network, pay-to account, model and prices                                            |
+
+Other teams can call it with any x402 client that supports `exact` on `hedera:testnet`. On testnet the x402.org facilitator settles; on mainnet, Blocky402.
+
 ## Repo layout
 
 | Folder               | What it is                                             |

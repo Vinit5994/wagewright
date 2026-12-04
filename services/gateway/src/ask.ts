@@ -25,7 +25,7 @@ if (!accountId || !key) {
 }
 const net = networkInfo(cfg);
 const url = gatewayUrl(cfg);
-const body = { messages: [{ role: "user" as const, content: question }], max_tokens: 400 };
+const body = { messages: [{ role: "user" as const, content: question }], max_tokens: 1000 };
 
 const q = await quote(url, body);
 console.log(`Gateway: ${url}`);
