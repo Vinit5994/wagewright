@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sealBid, type BoardEntry, type TopicMessage } from "@wagewright/core";
+import type { SealedBid } from "@wagewright/board/bidder";
+import { Wagewright, hiresByKind, type AgentDeps } from "./agent.js";
+import { AgentState } from "./state.js";
+
+const ME = "0.0.204";
+const README = "0.0.211";
+const POSTER = "0.0.100";
+const BOARD = "0.0.900";
+const T0 = 1_800_000_000;
+
+/** A fake world: two topics, a clock, a wallet. Messages land at the current fake time. */
+function world(balance = 20_000_000n) {
+  let nowMs = T0 * 1000;
+  const topics: Record<"board" | "books", BoardEntry[]> = { board: [], books: [] };
+  const listeners: Record<"board" | "books", ((e: BoardEntry) => void)[]> = {
+    board: [],
+    books: [],
+  };
+  const add = (topic: "board" | "books", payer: string, message: TopicMessage) => {
+    const e: BoardEntry = {
+      sequence: topics[topic].length + 1,
+      consensusAt: `${Math.floor(nowMs / 1000)}.${String(nowMs % 1000).padStart(3, "0")}000000`,
+      payer,
+      message,
+    };
+    topics[topic].push(e);
+    listeners[topic].forEach((l) => l(e));
+    return { sequence: e.sequence };
+  };
+  const payments: { to: string; amount: string; memo: string }[] = [];
+  const deps: AgentDeps = {
+    follow: (topic, onEntry) => {
+      topics[topic].forEach(onEntry);
+      listeners[topic].push(onEntry);
+      return () => {};
+    },
+    seal: async (taskId, price) => {
+      const salt = "a".repeat(64);
+      const commitment = sealBid({ taskId, agent: ME, price, salt });
+      const sealed = add("board", ME, { v: 1, type: "bid.sealed", taskId, agent: ME, commitment });
+      return { taskId, agent: ME, price, salt, commitment, sealed: { txId: "", ...sealed } };
+    },
+    reveal: async (bid: SealedBid) =>
+      add("board", ME, {
+        v: 1,
+        type: "bid.revealed",
+        taskId: bid.taskId,
+        agent: ME,
+        price: bid.price,
+        salt: bid.salt,
+      }),
+    submit: async (taskId, resultHash) =>
+      add("board", ME, { v: 1, type: "result.submitted", taskId, agent: ME, resultHash }),
+    postBooks: async (msg) => add("books", ME, msg),
+    balanceMicros: async () => balance,
+    inferenceEstimate: () => "0.002",
+    work: async () => ({
+      resultHash: "e".repeat(64),
+      inference: { amount: "0.0016", tx: "0.0.9185802@1800000050.000000001" },
+    }),
+    pay: async (to, amount, memo) => {
+      payments.push({ to, amount, memo });
+      return `${ME}@1800000100.00000000${payments.length}`;
+    },
+    findSent: async (memo) => (payments.some((p) => p.memo === memo) ? `${ME}@1.1` : undefined),
+    now: () => nowMs,
+  };
+  return {
+    deps,
+    topics,
+    add,
+    payments,
+    advance: (sec: number) => (nowMs += sec * 1000),
+    setBalance: (b: bigint) => (balance = b),
+  };
+}
+
+function agentIn(w: ReturnType<typeof world>, logs: string[] = []) {
+  return new Wagewright(
+    {
+      me: ME,
+      auctioneer: BOARD,
+      hires: hiresByKind({ README_REVIEWER_ID: README }),
+      ours: new Set([ME, README]),
+      reserveMicros: 1_000_000n,
+      graceMs: 0,
+      log: (l) => logs.push(l),
+    },
+    w.deps,
+    new AgentState(":memory:"),
+  );
+}
+
+const postTask = (w: ReturnType<typeof world>, taskId: string, budget: string) =>
+  w.add("board", POSTER, {
+    v: 1,
+    type: "task.posted",
+    taskId,
+    kind: "readme-review",
+    budget,
+    deadline: new Date((T0 + 3600) * 1000).toISOString(),
+    poster: POSTER,
+    detailsHash: "c".repeat(64),
+    escrowTx: "0.0.100@1800000000.000000001",
+  });
+
+test("the agent bids, delivers, pays its specialist and books the profit", async () => {
+  const w = world();
+  const logs: string[] = [];
+  const agent = agentIn(w, logs);
+  agent.start();
+  postTask(w, "t1", "1");
+  w.advance(2);
+  await agent.tick();
+  // Announced its mode, then sealed at cost 0.154 (0.15 fee + 0.002 + 0.002) + 30%.
+  assert.equal(w.topics.books[0]?.message?.type, "status");
+  const sealed = w.topics.board.find((e) => e.message?.type === "bid.sealed");
+  assert.ok(sealed);
+
+  w.advance(30); // reveal window
+  await agent.tick();
+  const revealed = w.topics.board.find((e) => e.message?.type === "bid.revealed")?.message;
+  assert.equal(revealed?.type === "bid.revealed" && revealed.price, "0.2002");
+
+  w.advance(15);
+  w.add("board", BOARD, { v: 1, type: "task.awarded", taskId: "t1", winner: ME, price: "0.2002" });
+  await agent.tick(); // work and deliver
+  assert.ok(w.topics.board.some((e) => e.message?.type === "result.submitted"));
+
+  w.add("board", POSTER, { v: 1, type: "result.accepted", taskId: "t1", poster: POSTER });
+  w.add("board", BOARD, {
+    v: 1,
+    type: "payout.sent",
+    taskId: "t1",
+    to: ME,
+    amount: "0.2002",
+    payoutTx: "0.0.900@1800000060.000000001",
+    fee: "0",
+    refund: "0.7998",
+    refundTo: POSTER,
+  });
+  await agent.tick(); // pay specialist, book
+  await agent.tick(); // nothing more
+  agent.stop();
+
+  assert.deepEqual(w.payments, [{ to: README, amount: "0.15", memo: "Wagewright fee t1" }]);
+  const booked = w.topics.books.filter((e) => e.message?.type === "job.booked");
+  assert.equal(booked.length, 1);
+  const job = booked[0]!.message;
+  assert.equal(job?.type === "job.booked" && job.profit, "0.0486"); // 0.2002 - 0.15 - 0.0016
+  assert.equal(job?.type === "job.booked" && job.income[0]?.kind, "external");
+});
+
+test("the agent skips jobs it can't make money on", async () => {
+  const w = world();
+  const logs: string[] = [];
+  const agent = agentIn(w, logs);
+  agent.start();
+  postTask(w, "cheap", "0.1");
+  w.advance(2);
+  await agent.tick();
+  await agent.tick();
+  agent.stop();
+  assert.equal(w.topics.board.filter((e) => e.message?.type === "bid.sealed").length, 0);
+  assert.ok(logs.some((l) => /cheap: skipped, budget 0.1 under cost/.test(l)));
+});
+
+test("a falling balance moves the agent through each mode, announced on the books topic", async () => {
+  const w = world();
+  // One day of history: 1 USDC spent per day.
+  w.add("books", ME, {
+    v: 1,
+    type: "job.booked",
+    jobId: "old",
+    income: [{ what: "payout", amount: "1.2", tx: "0.0.9@1.1", kind: "external" }],
+    costs: [{ what: "fee", amount: "1", tx: "0.0.9@1.2", kind: "internal" }],
+    profit: "0.2",
+  });
+  w.advance(86_400);
+  const agent = agentIn(w);
+  agent.start();
+  const modes: string[] = [];
+  for (const usdc of [10n, 5n, 2n, 1n]) {
+    w.setBalance(usdc * 1_000_000n);
+    w.advance(20); // past the balance cache
+    await agent.tick();
+    const last = w.topics.books.at(-1)?.message;
+    if (last?.type === "status") modes.push(last.mode);
+  }
+  agent.stop();
+  assert.deepEqual(modes, ["healthy", "lean", "survival", "paused"]);
+});

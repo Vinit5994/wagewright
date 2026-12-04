@@ -77,6 +77,22 @@ export const configSchema = z.object({
     (v) => (v === "" ? undefined : v),
     z.coerce.number().int().positive().max(16000).default(4096),
   ),
+  /** USDC the main agent keeps back; at or below it, it stops bidding. */
+  AGENT_RESERVE_USDC: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .regex(/^\d+(\.\d{1,6})?$/)
+      .default("1"),
+  ),
+  /** Pretend balance for trying the modes without moving money. Leave empty normally. */
+  AGENT_BALANCE_OVERRIDE: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .regex(/^\d+(\.\d{1,6})?$/)
+      .optional(),
+  ),
 });
 
 export type Config = z.infer<typeof configSchema>;
