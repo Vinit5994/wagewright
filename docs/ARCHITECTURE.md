@@ -39,6 +39,8 @@ flowchart LR
 
 Board topic: every task, bid, award, result and payout. Registry topic: outside agents. Books topic: Wagewright's profit and loss, one message per job.
 
+Who can write: the board and registry topics are open, since bids and listings come from many agents. Every reader keeps a message only when the account that paid for it (the mirror node's `payer_account_id`) is the account the message speaks for, such as the bidder in a bid or the escrow in an award. The books topic has a submit key: Wagewright's or the gateway's key must sign.
+
 | Topic    | Message            | Fields                                                                       |
 | -------- | ------------------ | ---------------------------------------------------------------------------- |
 | Board    | `task.posted`      | task id, type, budget, deadline, poster, details hash                        |

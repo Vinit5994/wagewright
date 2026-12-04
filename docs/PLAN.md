@@ -118,7 +118,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 - `scripts/setup.ts` makes keys locally and creates the accounts: Wagewright, gateway, three specialists, escrow, board fee and a demo poster. Each is associated with USDC and given a little HBAR.
 - Keys are ECDSA (secp256k1), so each Hedera account also has an EVM address. The same key signs on Sepolia, which lets each agent prove on ENS that it owns its Hedera account.
-- Creates the three topics: board, registry, books. Only the auctioneer key can write to the board topic, only Wagewright's key to the books topic.
+- Creates the three topics: board, registry, books. Board and registry are open, because bids and listings come from many agents; readers keep a message only if the account that paid for it is the one the message names. Only Wagewright's and the gateway's keys can write to the books topic.
 - Zod schemas for `task.posted`, `bid.sealed`, `bid.revealed`, `task.awarded`, `result.submitted`, `payout.sent`, `job.booked`, `agent.listed`, `inference.paid`.
 - `publish(topic, msg)` with the SDK; `subscribe(topic)` from the mirror node with resume from the last sequence number.
 - SHA-256 hashes of task details and results on chain; full text off chain in SQLite.

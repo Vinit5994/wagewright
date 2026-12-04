@@ -72,14 +72,17 @@ interface MirrorTopicMessages {
   links: { next: string | null };
 }
 
-/** Reads a topic's messages after `afterSequence`, oldest first, from the mirror node. */
+/**
+ * Reads a topic's messages after `afterSequence`, oldest first, from the mirror node.
+ * The mirror node rejects `gt:0`, so this asks for `gte:afterSequence + 1`.
+ */
 export async function readTopic(
   net: NetworkInfo,
   topicId: string,
   afterSequence = 0,
   limit = 100,
 ): Promise<TopicEntry[]> {
-  const url = `${net.mirrorNodeUrl}/api/v1/topics/${topicId}/messages?sequencenumber=gt:${afterSequence}&order=asc&limit=${limit}`;
+  const url = `${net.mirrorNodeUrl}/api/v1/topics/${topicId}/messages?sequencenumber=gte:${afterSequence + 1}&order=asc&limit=${limit}`;
   const res = await fetch(url, { headers: { accept: "application/json" } });
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`Mirror node ${res.status} for ${url}`);
