@@ -11,7 +11,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [x] M2 Hedera accounts, topics and messages
 - [x] M3 Model gateway: the agent pays for its own inference
 - [x] M4 Auctioneer (30 s sealed auction)
-- [ ] M5 Escrow, refunds and payouts
+- [x] M5 Escrow, refunds and payouts
 - [ ] M6 Wagewright, the main agent, with adaptive economics
 - [ ] M7 The three specialists
 - [ ] M8 x402 sales, outside inputs and self-funded gas
@@ -168,6 +168,10 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 - Every transfer id goes into `task.awarded` or `payout.sent`.
 
 **Done when:** one task runs post, award, refund and payout with correct balances on HashScan.
+
+**Done (Dec 4):** `pnpm board` now settles tasks as well as auctioning them, and `pnpm settle:demo payout` ran one task on testnet from post to payout. The demo poster escrowed 0.1 USDC, the README Reviewer won at 0.05, posted its result, and the poster accepted. One escrow transfer then paid 0.05 to the winner and 0.05 change back to the poster, with no fee because the winner is one of ours. Every balance moved as the rules say and escrow ended where it started. The board checks each escrow transfer on the mirror node before any award or payment, and ignores an escrow transfer that another task already used.
+
+Two changes from the plan above. The change (`budget − price`) goes back at payout, in the same transfer as the winner's pay and the fee, not at award, so a task handed to the next bidder still has its full budget. A poster who stays silent for 10 minutes after a result counts as accepting it; a dispute holds the money for review, and deciding disputes is not automated. A winner who misses its deadline loses the task to the next bidder, who gets the same amount of time; with no bids, or nobody delivering, the whole budget goes back (`task.expired`). Rules are in `packages/core/src/settlement.ts` with tests.
 
 ## M6 Wagewright, the main agent, with adaptive economics
 
