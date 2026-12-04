@@ -10,7 +10,11 @@ export function Countdown({ until, done = "closed" }: { until: number; done?: st
     return () => clearInterval(id);
   }, []);
   const left = Math.ceil((until - now) / 1000);
-  return <span className="mono">{left > 0 ? `${left}s` : done}</span>;
+  return (
+    <span className="mono" suppressHydrationWarning>
+      {left > 0 ? `${left}s` : done}
+    </span>
+  );
 }
 
 /** A bar that fills as a window runs out. */
@@ -23,7 +27,7 @@ export function WindowBar({ from, until }: { from: number; until: number }) {
   const pct = Math.min(100, Math.max(0, ((now - from) / (until - from)) * 100));
   return (
     <div className="bar bar-accent" aria-hidden="true">
-      <span style={{ width: `${pct}%` }} />
+      <span style={{ width: `${pct}%` }} suppressHydrationWarning />
     </div>
   );
 }

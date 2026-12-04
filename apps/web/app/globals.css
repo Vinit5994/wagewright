@@ -518,3 +518,144 @@ details.job > summary .num {
     display: none;
   }
 }
+
+.task {
+  border-radius: 20px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 220px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: transform 0.15s;
+}
+
+.task:hover {
+  transform: translateY(-2px);
+}
+
+.task-badge {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1px solid var(--ink);
+}
+
+.task-meta {
+  color: var(--muted);
+}
+
+.task-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hair);
+  overflow: hidden;
+}
+
+.task-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.task-live {
+  border-color: var(--ink);
+}
+
+.task-live .task-badge {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.task-live .task-bar > span {
+  background: var(--accent);
+}
+
+.task-ours {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.task-ours .task-badge {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--bg);
+}
+
+.task-ours .task-meta,
+.task-ours .task-kind {
+  color: var(--on-dark);
+}
+
+.task-ours .task-bar {
+  background: var(--ink-2);
+}
+
+.task-ours .task-bar > span {
+  background: var(--bg);
+}
+
+.task-open {
+  border: 1px dashed #a8a69e;
+}
+
+.task-open .task-badge {
+  background: var(--chip);
+  border-color: var(--chip);
+  color: var(--body);
+}
+
+.task-open .task-bar > span {
+  background: #a8a69e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task {
+    transition: none;
+  }
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0 0;
+  border-top: 3px solid var(--hair);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.steps li[data-state="done"] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.steps li[data-state="now"] {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.steps .mono {
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+}
