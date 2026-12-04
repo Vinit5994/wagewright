@@ -10,7 +10,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [x] M1 Monorepo scaffold
 - [x] M2 Hedera accounts, topics and messages
 - [x] M3 Model gateway: the agent pays for its own inference
-- [ ] M4 Auctioneer (30 s sealed auction)
+- [x] M4 Auctioneer (30 s sealed auction)
 - [ ] M5 Escrow, refunds and payouts
 - [ ] M6 Wagewright, the main agent, with adaptive economics
 - [ ] M7 The three specialists
@@ -155,6 +155,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 - Kept small: judges score the agent's books, not the board.
 
 **Done when:** three test agents bid and the award matches the replay every time.
+
+**Done (Dec 4):** `pnpm board` runs the auctioneer on testnet and `pnpm auction:demo 3` ran three real auctions: the demo poster escrowed 0.1 USDC for each task, the Ledger Auditor, x402 Tester and README Reviewer sealed and revealed random prices, and the board awarded the lowest bid each time (0.042, 0.053 and 0.042 USDC). Replaying the board topic alone gave the same winner and price all 3 times. The rules live in `packages/core/src/auction.ts` with tests, including 200 random auctions; `pnpm replay` checks every task on the board. Refunds for tasks with no bids, and handing a task to the next bid when the winner misses its deadline, come with escrow in M5.
 
 ## M5 Escrow, refunds and payouts
 
