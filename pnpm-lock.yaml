@@ -59,6 +59,25 @@ importers:
       '@wagewright/specialists':
         specifier: workspace:*
         version: link:../specialists
+      '@x402/core':
+        specifier: 2.33.0
+        version: 2.33.0
+      '@x402/express':
+        specifier: 2.33.0
+        version: 2.33.0(ethers@6.16.0)(express@5.3.0)(typescript@6.0.3)
+      '@x402/hedera':
+        specifier: 2.33.0
+        version: 2.33.0(protobufjs@8.6.6)
+      express:
+        specifier: ^5.3.0
+        version: 5.3.0
+    devDependencies:
+      '@types/express':
+        specifier: ^5.0.6
+        version: 5.0.6
+      '@wagewright/gateway':
+        specifier: workspace:*
+        version: link:../../services/gateway
 
   apps/web:
     dependencies:

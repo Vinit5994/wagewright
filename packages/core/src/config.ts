@@ -74,6 +74,12 @@ export const configSchema = z.object({
     z.coerce.number().int().positive().default(8403),
   ),
   SPECIALISTS_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  /** Where Wagewright sells checks over x402, with no auction. */
+  AGENT_SALES_PORT: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().positive().default(8404),
+  ),
+  AGENT_SALES_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   GATEWAY_MARGIN: z.preprocess(
     (v) => (v === "" ? undefined : v),
     z.coerce.number().nonnegative().max(5).default(0.2),
@@ -144,6 +150,11 @@ export function facilitatorUrl(cfg: Config): string {
 /** Where agents reach the gateway: GATEWAY_URL, or localhost on GATEWAY_PORT. */
 export function gatewayUrl(cfg: Config): string {
   return (cfg.GATEWAY_URL ?? `http://localhost:${cfg.GATEWAY_PORT}`).replace(/\/+$/, "");
+}
+
+/** Where buyers reach Wagewright's check sales: AGENT_SALES_URL, or localhost on AGENT_SALES_PORT. */
+export function salesUrl(cfg: Config): string {
+  return (cfg.AGENT_SALES_URL ?? `http://localhost:${cfg.AGENT_SALES_PORT}`).replace(/\/+$/, "");
 }
 
 /** Where the main agent reaches its specialists: SPECIALISTS_URL, or localhost on SPECIALISTS_PORT. */

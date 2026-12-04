@@ -13,7 +13,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [x] M4 Auctioneer (30 s sealed auction)
 - [x] M5 Escrow, refunds and payouts
 - [x] M6 Wagewright, the main agent, with adaptive economics
-- [ ] M7 The three specialists
+- [x] M7 The three specialists
 - [ ] M8 x402 sales, outside inputs and self-funded gas
 - [ ] M9 Web app in design A
 - [ ] M10 Identity, discovery, mainnet, demo and submission
@@ -205,6 +205,14 @@ Changes from the plan above. Modes change the token cap per job (1500, 800, 400)
 - **README Reviewer:** fetches a public README and checks it against the submission checklist.
 
 **Done when:** each specialist completes a real task from the board.
+
+**Done (Dec 4):** `pnpm specialists` runs the three specialists as one localhost service, each paying the gateway for its own model calls from its own account. Wagewright asks a specialist whether it can do a job before bidding, hires it after winning, reads the report back and runs the specialist's checklist on it, and redoes a failed result once before giving up. On testnet, `pnpm job:demo` gave each one a real board task, and every balance moved by exactly what the books say:
+
+- README review of `hiero-ledger/hiero-sdk-js`: bid 0.1976, partial (2 of 6 checks met), profit 0.0476 USDC.
+- Ledger audit of Wagewright's own account: bid 0.5226, pass (6 of 6), profit 0.1226 USDC.
+- x402 test of our model gateway: bid 0.3528, pass (5 of 5, settlement seen on the mirror node), profit 0.1028 USDC.
+
+Changes from the plan above. The specialists' fee covers their own model calls and any endpoint they pay, so Wagewright books only the fee. Testing showed reveals reaching the board too late, so the agent now reads the board 2 s behind the clock instead of 8 s, and the reveal window is 20 s instead of 10 s. A summary that runs out of tokens is cut at its last full sentence. One early x402 run saw the tester pay twice; it didn't recur, and the job demo now lists a specialist's payments whenever its balance is off.
 
 ## M8 x402 sales, outside inputs and self-funded gas
 
