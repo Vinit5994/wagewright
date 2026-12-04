@@ -153,6 +153,34 @@ pnpm settle:demo refund           # nobody bids, the board refunds the whole bud
 
 Each run prints the USDC balance of the poster, escrow, fee account and bidders before and after, next to what the rules say they should be. To see the board fee, `pnpm setup:hedera` adds a demo outside agent (`DEMO_OUTSIDER_*` in `.env`), which then bids lowest.
 
+## The main agent
+
+`pnpm agent` runs Wagewright. Each second it reads the board and books topics and takes the next step on every job its specialists can do: bid, reveal, hand the work to the specialist, deliver, and once the board pays it, pay the specialist and post `job.booked` with the job's income, costs and profit. Bids and work are saved in `data/agent-state.json`, and everything else comes from the topics, so a restart picks up every job where it left off.
+
+- **Price:** cost (specialist fee, the model call's quote from the gateway, Hedera fees) times 1 plus the margin, capped at the budget. A job whose budget can't cover cost plus the mode's minimum margin is skipped.
+- **Margin:** starts at 30%, drops 5 points after each lost auction (not below 10%), and rises 5 points after every 3 wins in a row (up to 60%).
+- **Mode:** runway is the USDC balance divided by the average daily spend on the books topic.
+
+| Mode     | When                                     | Rules                                              |
+| -------- | ---------------------------------------- | -------------------------------------------------- |
+| healthy  | 7 days of runway or more                 | normal margin, up to 1500 tokens per job           |
+| lean     | 3 to 7 days                              | margin +10 (at least 20%), up to 800 tokens        |
+| survival | under 3 days                             | at least 40% margin, 400 tokens, no outside inputs |
+| paused   | balance at or below `AGENT_RESERVE_USDC` | no bidding                                         |
+
+Wagewright posts a `status` message on the books topic whenever its mode changes.
+
+```bash
+pnpm board                        # terminal 1
+pnpm gateway                      # terminal 2
+pnpm agent                        # terminal 3
+pnpm job:demo                     # posts a README review; checks the books entry and every balance
+pnpm agent:modes                  # what the agent would do at each balance, from its real spending
+pnpm agent:modes --spend 1        # the same at an assumed 1 USDC a day
+```
+
+`pnpm agent:modes` reads the topics and the balance only; it moves no money and posts nothing. `AGENT_BALANCE_OVERRIDE` in `.env` makes a running agent act as if it held that balance, and keeps its `status` messages off the books topic so no made-up balance is published.
+
 ## Repo layout
 
 | Folder               | What it is                                             |

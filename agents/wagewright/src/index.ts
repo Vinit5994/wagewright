@@ -1,12 +1,5 @@
 import { fileURLToPath } from "node:url";
-import {
-  FLEET,
-  gatewayUrl,
-  loadConfig,
-  quoteCall,
-  requireConfig,
-  toMicros,
-} from "@wagewright/core";
+import { FLEET, gatewayUrl, loadConfig, requireConfig, toMicros } from "@wagewright/core";
 import { DetailsStore } from "@wagewright/core/store";
 import { Bidder } from "@wagewright/board/bidder";
 import { ask, payingFetch } from "@wagewright/gateway/client";
@@ -23,7 +16,7 @@ import {
 } from "@wagewright/hedera";
 import { Wagewright, hiresByKind, type AgentDeps } from "./agent.js";
 import { AgentState } from "./state.js";
-import { workRequest } from "./work.js";
+import { estimateCall, workRequest } from "./work.js";
 
 // Wagewright, the main agent:  pnpm agent
 // Bids on board tasks its specialists can do, hands them the work, delivers,
@@ -71,16 +64,24 @@ const deps: AgentDeps = {
   seal: (taskId, price) => bidder.seal(taskId, price),
   reveal: (bid) => bidder.reveal(bid),
   submit: (taskId, hash) => bidder.submit(taskId, hash),
-  postBooks: (msg) => publish(client, c.BOOKS_TOPIC_ID, msg),
+  // With a balance override the status would carry a made-up balance, so it stays local.
+  postBooks: async (msg) => {
+    if (cfg.AGENT_BALANCE_OVERRIDE && msg.type === "status") {
+      console.log(`  (balance override: status for ${msg.mode} mode not posted)`);
+      return { sequence: 0 };
+    }
+    return publish(client, c.BOOKS_TOPIC_ID, msg);
+  },
   balanceMicros: async () =>
     cfg.AGENT_BALANCE_OVERRIDE
       ? toMicros(cfg.AGENT_BALANCE_OVERRIDE)
       : tokenBalanceMicros(net, me.accountId, cfg.USDC_TOKEN_ID),
-  inferenceEstimate: (job, maxTokens) => {
-    const body = workRequest(job.task.kind, job.taskId, detailsOf(job.task.detailsHash), maxTokens);
-    const chars = body.system.length + body.messages.reduce((n, m) => n + m.content.length, 0);
-    return quoteCall({ inputChars: chars, maxTokens }, prices, cfg.GATEWAY_MARGIN).price;
-  },
+  inferenceEstimate: (job, maxTokens) =>
+    estimateCall(
+      workRequest(job.task.kind, job.taskId, detailsOf(job.task.detailsHash), maxTokens),
+      prices,
+      cfg.GATEWAY_MARGIN,
+    ),
   work: async (job, hire, maxTokens) => {
     const body = workRequest(job.task.kind, job.taskId, detailsOf(job.task.detailsHash), maxTokens);
     const answer = await ask(url, pay, body);

@@ -1,4 +1,4 @@
-import type { TaskKind } from "@wagewright/core";
+import { quoteCall, type ModelPrices, type TaskKind } from "@wagewright/core";
 
 /**
  * What each specialist is asked to do. In M6 the main agent runs the specialist's
@@ -32,4 +32,14 @@ export function workRequest(
     ],
     max_tokens: maxTokens,
   };
+}
+
+/** What a work request should cost through the gateway, before it is sent. */
+export function estimateCall(
+  body: ReturnType<typeof workRequest>,
+  prices: ModelPrices,
+  gatewayMargin: number,
+): string {
+  const chars = body.system.length + body.messages.reduce((n, m) => n + m.content.length, 0);
+  return quoteCall({ inputChars: chars, maxTokens: body.max_tokens }, prices, gatewayMargin).price;
 }

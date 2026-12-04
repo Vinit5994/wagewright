@@ -23,7 +23,10 @@
     "board": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run serve",
     "replay": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run replay",
     "auction:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run auction:demo",
-    "settle:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run settle:demo"
+    "settle:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run settle:demo",
+    "agent": "pnpm --filter \"@wagewright/agent^...\" build && pnpm --filter @wagewright/agent run serve",
+    "agent:modes": "pnpm --filter \"@wagewright/agent^...\" build && pnpm --filter @wagewright/agent run modes --",
+    "job:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run job:demo"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
