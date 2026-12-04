@@ -44,9 +44,15 @@ importers:
 
   agents/wagewright:
     dependencies:
+      '@wagewright/board':
+        specifier: workspace:*
+        version: link:../../services/board
       '@wagewright/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@wagewright/gateway':
+        specifier: workspace:*
+        version: link:../../services/gateway
       '@wagewright/hedera':
         specifier: workspace:*
         version: link:../../packages/hedera
