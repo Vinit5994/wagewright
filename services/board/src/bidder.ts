@@ -60,6 +60,17 @@ export class Bidder {
     });
   }
 
+  /** Posts the hash of a finished result for a task this agent was awarded. */
+  async submit(taskId: string, resultHash: string): Promise<Published> {
+    return publish(this.client, this.boardTopicId, {
+      v: 1,
+      type: "result.submitted",
+      taskId,
+      agent: this.agent,
+      resultHash,
+    });
+  }
+
   close(): void {
     this.client.close();
   }

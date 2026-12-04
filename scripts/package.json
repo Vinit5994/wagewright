@@ -12,7 +12,8 @@
     "check": "tsx src/check.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
     "ens:setup": "tsx src/ens-setup.ts",
-    "auction:demo": "tsx src/auction-demo.ts"
+    "auction:demo": "tsx src/auction-demo.ts",
+    "settle:demo": "tsx src/settle-demo.ts"
   },
   "dependencies": {
     "@wagewright/core": "workspace:*",

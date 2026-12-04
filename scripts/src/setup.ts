@@ -32,7 +32,8 @@ type Prefix =
   | "README_REVIEWER"
   | "ESCROW"
   | "BOARD_FEE"
-  | "DEMO_POSTER";
+  | "DEMO_POSTER"
+  | "DEMO_OUTSIDER";
 
 const ROLES: { prefix: Prefix; name: string; hbar: number }[] = [
   { prefix: "MAIN_AGENT", name: "Wagewright main agent", hbar: 8 },
@@ -43,6 +44,7 @@ const ROLES: { prefix: Prefix; name: string; hbar: number }[] = [
   { prefix: "ESCROW", name: "Wagewright board escrow", hbar: 4 },
   { prefix: "BOARD_FEE", name: "Wagewright board fees", hbar: 1 },
   { prefix: "DEMO_POSTER", name: "Wagewright demo poster", hbar: 4 },
+  { prefix: "DEMO_OUTSIDER", name: "Wagewright demo outside agent", hbar: 2 },
 ];
 
 const NEEDED_HBAR = ROLES.reduce((s, r) => s + r.hbar, 0) + 5;

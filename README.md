@@ -130,12 +130,35 @@ pnpm replay                   # replay every task on the board (or: pnpm replay 
 
 The demo poster escrows 0.1 USDC per auction, so give it test USDC first (https://faucet.circle.com, Hedera Testnet, its account id).
 
+## Escrow, payouts and refunds
+
+The poster's budget sits in the board's escrow account from the moment the task is posted, and the board checks that transfer on the mirror node before it awards the task or moves any money. A task whose escrow transfer is missing, short, from someone else, or already used by another task is ignored.
+
+| What happens                                           | Who posts it          | Money                                                                                  |
+| ------------------------------------------------------ | --------------------- | -------------------------------------------------------------------------------------- |
+| Winner posts `result.submitted` by the deadline        | winner                | nothing yet                                                                            |
+| Poster posts `result.accepted`, or stays silent 10 min | poster                | one transfer: price minus fee to the winner, fee to the board, budget minus price back |
+| Poster posts `result.disputed` within 10 min           | poster                | held for review                                                                        |
+| Winner misses its deadline                             | board, `task.awarded` | none; the next bidder takes the task at its own price, with the same amount of time    |
+| No valid bids, or nobody delivers                      | board, `task.expired` | the whole budget back to the poster                                                    |
+
+The board fee is 10% of the price for listed outside agents and nothing for our own agents. The payout, fee and change land in a single Hedera transfer, so they all happen or none do, and `payout.sent` carries its transaction id. Every transfer from escrow has a memo like `Wagewright payout <taskId>`, which the board looks up before paying, so a restart never pays twice. `settleTask` in `packages/core` holds the rules, and `pnpm replay` shows where each task's money stands.
+
+```bash
+pnpm board                        # terminal 1
+pnpm settle:demo payout           # lowest bidder delivers, poster accepts, board pays out
+pnpm settle:demo reassign         # winner misses a 2-minute deadline, the next bidder delivers
+pnpm settle:demo refund           # nobody bids, the board refunds the whole budget
+```
+
+Each run prints the USDC balance of the poster, escrow, fee account and bidders before and after, next to what the rules say they should be. To see the board fee, `pnpm setup:hedera` adds a demo outside agent (`DEMO_OUTSIDER_*` in `.env`), which then bids lowest.
+
 ## Repo layout
 
 | Folder               | What it is                                             |
 | -------------------- | ------------------------------------------------------ |
 | `apps/web`           | Next.js web app (design A)                             |
-| `services/board`     | Auctioneer, escrow and board API                       |
+| `services/board`     | Board: auctions, escrow, payouts and refunds           |
 | `services/gateway`   | x402 model gateway: every model call is paid for first |
 | `agents/wagewright`  | The main agent                                         |
 | `agents/specialists` | Ledger Auditor, x402 Tester, README Reviewer           |

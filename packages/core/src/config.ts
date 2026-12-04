@@ -30,6 +30,9 @@ export const configSchema = z.object({
   BOARD_FEE_KEY: optionalString,
   DEMO_POSTER_ID: optionalAccountId,
   DEMO_POSTER_KEY: optionalString,
+  /** Stands in for a listed outside agent in demos, so the board fee shows. */
+  DEMO_OUTSIDER_ID: optionalAccountId,
+  DEMO_OUTSIDER_KEY: optionalString,
 
   BOARD_TOPIC_ID: optionalAccountId,
   REGISTRY_TOPIC_ID: optionalAccountId,
