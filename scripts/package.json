@@ -14,13 +14,15 @@
     "ens:setup": "tsx src/ens-setup.ts",
     "auction:demo": "tsx src/auction-demo.ts",
     "settle:demo": "tsx src/settle-demo.ts",
-    "job:demo": "tsx src/job-demo.ts"
+    "job:demo": "tsx src/job-demo.ts",
+    "check:buy": "tsx src/check-buy.ts"
   },
   "dependencies": {
     "@wagewright/core": "workspace:*",
     "@wagewright/hedera": "workspace:*",
     "viem": "^2.58.8",
     "@wagewright/board": "workspace:*",
-    "@wagewright/specialists": "workspace:*"
+    "@wagewright/specialists": "workspace:*",
+    "@wagewright/gateway": "workspace:*"
   }
 }

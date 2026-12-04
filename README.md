@@ -202,6 +202,26 @@ pnpm job:demo x402 --fund         # x402 Tester pays and checks our gateway's x4
 
 `--fund` gives a specialist 0.2 test USDC from the demo poster when it has less than 0.05, since it pays for model calls before it's paid its fee.
 
+## Buy a check directly (x402)
+
+Wagewright also sells the same three checks at a fixed price, with no auction. `pnpm agent` serves them on port 8404 (`AGENT_SALES_PORT`). The price is the specialist's fee plus 0.002 USDC of Hedera fees, plus what an x402 test will spend, plus 30%.
+
+| Route                    | Paid | What it does                                                   |
+| ------------------------ | ---- | -------------------------------------------------------------- |
+| `GET /v1/checks`         | no   | the checks for sale, their starting prices and what to send    |
+| `POST /v1/checks/quote`  | no   | `{ kind, details }`: the exact price, or why it can't be done  |
+| `POST /v1/checks/<kind>` | yes  | the details as the body; pay over x402 and get the report back |
+
+A check that fails, or that doesn't pass Wagewright's own review, answers with an error, so the payment is cancelled and the buyer isn't charged. Once a payment settles, Wagewright pays the specialist and books the sale on the books topic, as `external` income when the buyer isn't one of our accounts.
+
+```bash
+pnpm check:buy readme             # buy a README review (--repo owner/name)
+pnpm check:buy audit              # buy a ledger audit (--account 0.0.x)
+pnpm check:buy x402               # buy an x402 test of our gateway
+```
+
+`check:buy` pays from the demo poster, so its sales are internal. Set `CHECK_BUYER_ID` and `CHECK_BUYER_KEY` to buy from another Hedera account, as an outside client would.
+
 ## Repo layout
 
 | Folder               | What it is                                             |
