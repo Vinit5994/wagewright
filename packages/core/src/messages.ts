@@ -57,6 +57,8 @@ export const taskAwarded = z.object({
   winner: account,
   price: amount,
   refundTx: txId.optional(),
+  /** Set when the task moves to the next bidder because this one missed its deadline. */
+  replaces: account.optional(),
 });
 
 export const resultSubmitted = z.object({
@@ -67,6 +69,27 @@ export const resultSubmitted = z.object({
   resultHash: hash,
 });
 
+/** The poster accepts a submitted result, which releases the payout. */
+export const resultAccepted = z.object({
+  ...base,
+  type: z.literal("result.accepted"),
+  taskId,
+  poster: account,
+});
+
+/** The poster disputes a submitted result; the payout is held for review. */
+export const resultDisputed = z.object({
+  ...base,
+  type: z.literal("result.disputed"),
+  taskId,
+  poster: account,
+  reason: z.string().min(1).max(200),
+});
+
+/**
+ * One transfer pays the winner, the board fee and the poster's change together,
+ * so `payoutTx` covers all three amounts.
+ */
 export const payoutSent = z.object({
   ...base,
   type: z.literal("payout.sent"),
@@ -75,6 +98,22 @@ export const payoutSent = z.object({
   amount,
   payoutTx: txId,
   feeTx: txId.optional(),
+  /** Board fee kept from the price (10% for listed agents, 0 for our own). */
+  fee: amount.optional(),
+  /** Unspent budget returned to the poster. */
+  refund: amount.optional(),
+  refundTo: account.optional(),
+});
+
+/** Nobody finished the task: the whole budget went back to the poster. */
+export const taskExpired = z.object({
+  ...base,
+  type: z.literal("task.expired"),
+  taskId,
+  reason: z.enum(["no-bids", "missed-deadline"]),
+  refund: amount,
+  refundTo: account,
+  refundTx: txId,
 });
 
 const bookLine = z.object({
@@ -133,7 +172,10 @@ export const topicMessage = z.discriminatedUnion("type", [
   bidRevealed,
   taskAwarded,
   resultSubmitted,
+  resultAccepted,
+  resultDisputed,
   payoutSent,
+  taskExpired,
   jobBooked,
   inferencePaid,
   agentListed,
@@ -151,7 +193,10 @@ export const TOPIC_OF: Record<MessageType, "board" | "books" | "registry"> = {
   "bid.revealed": "board",
   "task.awarded": "board",
   "result.submitted": "board",
+  "result.accepted": "board",
+  "result.disputed": "board",
   "payout.sent": "board",
+  "task.expired": "board",
   "job.booked": "books",
   "inference.paid": "books",
   status: "books",
