@@ -12,7 +12,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [x] M3 Model gateway: the agent pays for its own inference
 - [x] M4 Auctioneer (30 s sealed auction)
 - [x] M5 Escrow, refunds and payouts
-- [ ] M6 Wagewright, the main agent, with adaptive economics
+- [x] M6 Wagewright, the main agent, with adaptive economics
 - [ ] M7 The three specialists
 - [ ] M8 x402 sales, outside inputs and self-funded gas
 - [ ] M9 Web app in design A
@@ -190,6 +190,10 @@ Two changes from the plan above. The change (`budget − price`) goes back at pa
 - After payout it pays the specialist and writes `job.booked` with income, each cost with its transaction id, `internal` or `external` on every line, and profit.
 
 **Done when:** a posted task ends with a correct `job.booked` entry, and lowering the balance moves the agent through each mode.
+
+**Done (Dec 4):** `pnpm agent` runs Wagewright on testnet, and `pnpm job:demo` gave it one real job. The demo poster escrowed 1 USDC for a README review; Wagewright bid 0.198996 USDC (cost plus a 30% margin), won, had the README Reviewer's step done with one paid model call through the gateway, and delivered. After the board paid it, it paid the reviewer 0.15 USDC and posted `job.booked`: income 0.198996, costs 0.15 (reviewer fee) and 0.001017 (model call), profit 0.047979 USDC. Every balance on testnet moved by exactly what the books say. `pnpm agent:modes --spend 1` reads the real books and balance and shows each mode at 1 USDC a day: bids of 0.198793 when healthy, 0.213497 when lean, 0.213161 in survival, and no bid when paused at the reserve. Unit tests run a falling balance through all four modes and check that each change posts a `status` message.
+
+Changes from the plan above. Modes change the token cap per job (1500, 800, 400) rather than the model, since every call goes through one gateway model for now. The skip rule is each mode's minimum margin (10%, 20%, 40%) rather than a flat 1.10. The mode walk was shown with the mode check and tests, not by draining the real balance; `AGENT_BALANCE_OVERRIDE` lets a running agent act on a pretend balance and then keeps its `status` off the books topic. In M6 the main agent runs the specialist's step itself as one paid model call; M7 gives each specialist its own work. Hedera fees are a fixed 0.002 USDC estimate per job until the agent pays its own gas in M8, which is also when a paused agent starts selling x402 checks. Keeping `agent-context` current on ENS, and spawning and pruning subnames, move to M10 with the rest of the ENS work.
 
 ## M7 The three specialists
 
