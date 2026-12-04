@@ -11,11 +11,13 @@
     "hedera:setup": "tsx src/setup.ts",
     "check": "tsx src/check.ts",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
-    "ens:setup": "tsx src/ens-setup.ts"
+    "ens:setup": "tsx src/ens-setup.ts",
+    "auction:demo": "tsx src/auction-demo.ts"
   },
   "dependencies": {
     "@wagewright/core": "workspace:*",
     "@wagewright/hedera": "workspace:*",
-    "viem": "^2.58.8"
+    "viem": "^2.58.8",
+    "@wagewright/board": "workspace:*"
   }
 }

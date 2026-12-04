@@ -21,7 +21,8 @@
     "gateway": "pnpm --filter \"@wagewright/gateway^...\" build && pnpm --filter @wagewright/gateway run serve",
     "ask": "pnpm --filter \"@wagewright/gateway^...\" build && pnpm --filter @wagewright/gateway run ask",
     "board": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run serve",
-    "replay": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run replay"
+    "replay": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run replay",
+    "auction:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run auction:demo"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
