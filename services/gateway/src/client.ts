@@ -1,5 +1,6 @@
 import { x402Client } from "@x402/core/client";
-import type { Network } from "@x402/core/types";
+import type { Network, PaymentRequired } from "@x402/core/types";
+import { decodePaymentRequiredHeader } from "@x402/core/http";
 import { decodePaymentResponseHeader, wrapFetchWithPayment } from "@x402/fetch";
 import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
@@ -12,14 +13,24 @@ export interface PayingAgent {
   key: string;
 }
 
+export interface PayingOptions {
+  /** Most it will pay in one payment, in USDC (x402's own cap of $1 applies otherwise). */
+  maxPerPayment?: string;
+  /** The fetch underneath, for callers that restrict where requests may go. */
+  baseFetch?: typeof fetch;
+}
+
 /** A fetch that pays x402 prices in USDC from the agent's own Hedera account. */
-export function payingFetch(agent: PayingAgent): typeof fetch {
+export function payingFetch(agent: PayingAgent, opts: PayingOptions = {}): typeof fetch {
   const network = `hedera:${agent.network}` as Network;
   const key = PrivateKey.fromStringECDSA(agent.key.replace(/^0x/, ""));
   const signer = createClientHederaSigner(agent.accountId, key, { network });
-  // x402's default spend cap applies: no single payment over $1.
   const client = new x402Client().register(network, new ExactHederaScheme(signer));
-  return wrapFetchWithPayment(fetch, client) as typeof fetch;
+  if (opts.maxPerPayment)
+    client.setSpendControls({ maxAmountPerPayment: `$${opts.maxPerPayment}` });
+  // Only ever pay on the agent's own Hedera network.
+  client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === network));
+  return wrapFetchWithPayment(opts.baseFetch ?? fetch, client) as typeof fetch;
 }
 
 export interface Quoted {
@@ -66,4 +77,24 @@ export async function ask(
   if (!header) return { result };
   const settled = decodePaymentResponseHeader(header);
   return { result, tx: settled.transaction, payer: settled.payer };
+}
+
+/** The payment terms in a 402 answer: the PAYMENT-REQUIRED header, or a JSON body. */
+export function paymentTerms(res: Response, body: string): PaymentRequired | undefined {
+  const header = res.headers.get("payment-required");
+  try {
+    if (header) return decodePaymentRequiredHeader(header);
+    const parsed = JSON.parse(body) as PaymentRequired;
+    return Array.isArray(parsed?.accepts) ? parsed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The settlement an x402 server reports after a paid call, if any. */
+export function settlementOf(res: Response): { tx?: string; payer?: string } | undefined {
+  const header = res.headers.get("payment-response") ?? res.headers.get("x-payment-response");
+  if (!header) return undefined;
+  const s = decodePaymentResponseHeader(header);
+  return { tx: s.transaction, payer: s.payer };
 }
