@@ -44,9 +44,36 @@ export const configSchema = z.object({
   ENS_OWNER_KEY: optionalString,
   SEPOLIA_RPC_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   APP_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
-  X402_FACILITATOR_URL: z.string().url().default("https://api.blocky402.com"),
+  /** Empty means the default for the network: x402.org on testnet, Blocky402 on mainnet. */
+  X402_FACILITATOR_URL: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().url().optional(),
+  ),
   MIRROR_NODE_URL: z.string().url().optional(),
   LLM_API_KEY: optionalString,
+  LLM_MODEL: optionalString,
+  LLM_PRICE_IN_PER_MTOK: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().nonnegative().optional(),
+  ),
+  LLM_PRICE_OUT_PER_MTOK: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().nonnegative().optional(),
+  ),
+
+  GATEWAY_PORT: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().positive().default(8402),
+  ),
+  GATEWAY_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  GATEWAY_MARGIN: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().nonnegative().max(5).default(0.2),
+  ),
+  GATEWAY_MAX_TOKENS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().positive().max(16000).default(4096),
+  ),
 });
 
 export type Config = z.infer<typeof configSchema>;
@@ -77,6 +104,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   if (env === process.env) cached = parsed.data;
   return parsed.data;
+}
+
+const DEFAULT_FACILITATOR: Record<Config["HEDERA_NETWORK"], string> = {
+  // Blocky402 settles on Hedera mainnet only; the x402.org facilitator covers testnet.
+  testnet: "https://x402.org/facilitator",
+  mainnet: "https://api.blocky402.com",
+};
+
+/** The x402 facilitator to use: X402_FACILITATOR_URL, or the default for the network. */
+export function facilitatorUrl(cfg: Config): string {
+  return cfg.X402_FACILITATOR_URL ?? DEFAULT_FACILITATOR[cfg.HEDERA_NETWORK];
+}
+
+/** Where agents reach the gateway: GATEWAY_URL, or localhost on GATEWAY_PORT. */
+export function gatewayUrl(cfg: Config): string {
+  return (cfg.GATEWAY_URL ?? `http://localhost:${cfg.GATEWAY_PORT}`).replace(/\/+$/, "");
 }
 
 /** Throws a clear error when a value needed by this process is missing. */
