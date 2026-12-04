@@ -127,6 +127,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 **Done when:** every account and topic opens on HashScan, a script posts one of each message and reads it back, and every agent name resolves on Sepolia to its Hedera address.
 
+**Done (Dec 4):** eight accounts and three topics live on Hedera testnet; `pnpm check:topics` posted one of each message and read all 10 back as valid. On Sepolia, `wagewright.eth` is registered with subnames `auditor`, `x402`, `readme` and `gateway`, plus `agents.wagewright.eth` for outside agents; all five agent names resolve to their Hedera EVM addresses. Public ids are in `deployments/testnet.json` and `deployments/ens-sepolia.json`. The board and registry topics are open with a payer check rather than auctioneer-only, because bids and listings come from many agents.
+
 ## M3 Model gateway: the agent pays for its own inference
 
 **Goal:** no model call runs unless the caller has paid for it on Hedera.
