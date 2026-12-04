@@ -7,10 +7,19 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "tsx watch src/index.ts",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "serve": "tsx src/index.ts",
+    "replay": "tsx src/replay.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@wagewright/core": "workspace:*",
     "@wagewright/hedera": "workspace:*"
+  },
+  "exports": {
+    "./bidder": {
+      "types": "./dist/bidder.d.ts",
+      "default": "./dist/bidder.js"
+    }
   }
 }

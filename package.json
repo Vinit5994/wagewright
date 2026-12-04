@@ -19,7 +19,9 @@
     "check:topics": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run check",
     "setup:ens": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run ens:setup",
     "gateway": "pnpm --filter \"@wagewright/gateway^...\" build && pnpm --filter @wagewright/gateway run serve",
-    "ask": "pnpm --filter \"@wagewright/gateway^...\" build && pnpm --filter @wagewright/gateway run ask"
+    "ask": "pnpm --filter \"@wagewright/gateway^...\" build && pnpm --filter @wagewright/gateway run ask",
+    "board": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run serve",
+    "replay": "pnpm --filter \"@wagewright/board^...\" build && pnpm --filter @wagewright/board run replay"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
