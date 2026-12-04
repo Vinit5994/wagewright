@@ -5,7 +5,7 @@ import { MIN_PRICE_MICROS, actualCostMicros, quoteCall } from "./pricing.js";
 const prices = { inPerMTok: 3, outPerMTok: 15 };
 
 test("quote charges input estimate and full max_tokens plus margin", () => {
-  const q = quoteCall({ inputChars: 3000, maxTokens: 1000 }, prices, 0.2);
+  const q = quoteCall({ inputChars: 2000, maxTokens: 1000 }, prices, 0.2);
   assert.equal(q.tokensIn, 1000);
   assert.equal(q.tokensOut, 1000);
   assert.equal(q.costMicros, 18_000n); // 1000*3 + 1000*15 micro-USD
@@ -14,9 +14,9 @@ test("quote charges input estimate and full max_tokens plus margin", () => {
 });
 
 test("quote rounds input tokens up and is deterministic", () => {
-  const a = quoteCall({ inputChars: 10, maxTokens: 50 }, prices, 0.1);
-  const b = quoteCall({ inputChars: 10, maxTokens: 50 }, prices, 0.1);
-  assert.equal(a.tokensIn, 4);
+  const a = quoteCall({ inputChars: 9, maxTokens: 50 }, prices, 0.1);
+  const b = quoteCall({ inputChars: 9, maxTokens: 50 }, prices, 0.1);
+  assert.equal(a.tokensIn, 5);
   assert.deepEqual(a, b);
 });
 

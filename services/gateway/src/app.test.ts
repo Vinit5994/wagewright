@@ -89,12 +89,12 @@ test("an unpaid call gets a 402 with the quoted USDC price", async () => {
     assert.equal(accept.network, "hedera:testnet");
     assert.equal(accept.asset, "0.0.429274");
     assert.equal(accept.payTo, "0.0.11725206");
-    // 2 input tokens * 3 + 100 output tokens * 15 = 1506 micro-USD, plus 20%
-    assert.equal(accept.amount, "1808");
+    // 3 input tokens * 3 + 100 output tokens * 15 = 1509 micro-USD, plus 20%, rounded up
+    assert.equal(accept.amount, "1811");
     const quote = (await (await fetch(`${gw.url}/v1/quote`, post(body))).json()) as {
       price: string;
     };
-    assert.equal(quote.price, "0.001808");
+    assert.equal(quote.price, "0.001811");
   } finally {
     gw.close();
   }
@@ -107,12 +107,12 @@ test("a paid call returns the answer and books the payment", async () => {
     assert.equal(res.status, 200);
     const out = (await res.json()) as { text: string; price: string };
     assert.equal(out.text, "echo: hello");
-    assert.equal(out.price, "0.001808");
+    assert.equal(out.price, "0.001811");
     assert.equal(gw.facilitator.settled, 1);
     assert.equal(gw.paid.length, 1);
     assert.equal(gw.paid[0]?.payer, PAYER);
     assert.equal(gw.paid[0]?.tx, SETTLE_TX);
-    assert.equal(gw.paid[0]?.amount, "1808");
+    assert.equal(gw.paid[0]?.amount, "1811");
     assert.equal(gw.paid[0]?.result.usage.output_tokens, 5);
     const again = await ask(gw.url, payingFetch(), {
       messages: [{ role: "user", content: "hi" }],

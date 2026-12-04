@@ -14,7 +14,7 @@ export interface QuoteInput {
 }
 
 export interface Quote {
-  /** Estimated input tokens (characters / 3, rounded up). */
+  /** Estimated input tokens (characters / 2, rounded up). */
   tokensIn: number;
   /** Output tokens charged for: the caller's max_tokens. */
   tokensOut: number;
@@ -27,10 +27,10 @@ export interface Quote {
 }
 
 /**
- * Characters per token for the estimate. Three is on the safe side for English
- * and code, so the quote rarely lands below the real cost.
+ * Characters per token for the estimate. Newer tokenizers count about one token
+ * per 2.5 characters of English, so 2 keeps the quote above the real input cost.
  */
-export const CHARS_PER_TOKEN = 3;
+export const CHARS_PER_TOKEN = 2;
 
 /** Smallest price the gateway charges, so tiny calls still cover the facilitator's work. */
 export const MIN_PRICE_MICROS = 100n;

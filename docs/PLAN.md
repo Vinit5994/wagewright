@@ -8,8 +8,8 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 
 - [x] M0 Plan, architecture and design system
 - [x] M1 Monorepo scaffold
-- [ ] M2 Hedera accounts, topics and messages
-- [ ] M3 Model gateway: the agent pays for its own inference
+- [x] M2 Hedera accounts, topics and messages
+- [x] M3 Model gateway: the agent pays for its own inference
 - [ ] M4 Auctioneer (30 s sealed auction)
 - [ ] M5 Escrow, refunds and payouts
 - [ ] M6 Wagewright, the main agent, with adaptive economics
@@ -140,6 +140,8 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 - The same endpoint is open to other teams' agents, which makes it a second source of outside revenue.
 
 **Done when:** an agent's model call shows as a USDC payment on HashScan before the answer comes back.
+
+**Done (Dec 4):** `services/gateway` runs on testnet. `pnpm ask` had the main agent pay 0.000603 USDC from its own wallet for one model call (21 tokens in, 707 out) and print the answer with the payment's HashScan link; the gateway posts each paid call to the books topic as `inference.paid`. Price is quoted before the call from the input size and the full `max_tokens`, at list price plus a 20% margin; a refused or failed call is not charged. Testnet settles through the x402.org facilitator, because Blocky402 covers mainnet only, so mainnet uses Blocky402 (M10). Input tokens are now estimated at 2 characters per token after the live run showed the newer tokenizer counts more than 1 per 3.
 
 ## M4 Auctioneer (30 s sealed auction)
 
