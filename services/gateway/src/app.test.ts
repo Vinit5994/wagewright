@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
-import { x402Client } from "@x402/core/client";
 import type { FacilitatorClient } from "@x402/core/server";
-import { wrapFetchWithPayment } from "@x402/fetch";
-import { PrivateKey, createClientHederaSigner } from "@x402/hedera";
-import { ExactHederaScheme } from "@x402/hedera/exact/client";
+import { PrivateKey } from "@x402/hedera";
 import { createGateway, type PaidCall } from "./app.js";
+import { ask, payingFetch as agentFetch } from "./client.js";
 import { ModelRefused, type CallModel } from "./model.js";
 
 const PAYER = "0.0.11725204";
@@ -70,10 +68,8 @@ async function start(callModel: CallModel) {
 }
 
 function payingFetch() {
-  const key = PrivateKey.generateECDSA();
-  const signer = createClientHederaSigner(PAYER, key, { network: "hedera:testnet" });
-  const client = new x402Client().register("hedera:testnet", new ExactHederaScheme(signer));
-  return wrapFetchWithPayment(fetch, client);
+  const key = `0x${PrivateKey.generateECDSA().toStringRaw()}`;
+  return agentFetch({ network: "testnet", accountId: PAYER, key });
 }
 
 const body = { messages: [{ role: "user", content: "hello" }], max_tokens: 100 };
@@ -95,7 +91,9 @@ test("an unpaid call gets a 402 with the quoted USDC price", async () => {
     assert.equal(accept.payTo, "0.0.11725206");
     // 2 input tokens * 3 + 100 output tokens * 15 = 1506 micro-USD, plus 20%
     assert.equal(accept.amount, "1808");
-    const quote = await (await fetch(`${gw.url}/v1/quote`, post(body))).json();
+    const quote = (await (await fetch(`${gw.url}/v1/quote`, post(body))).json()) as {
+      price: string;
+    };
     assert.equal(quote.price, "0.001808");
   } finally {
     gw.close();
@@ -107,7 +105,7 @@ test("a paid call returns the answer and books the payment", async () => {
   try {
     const res = await payingFetch()(`${gw.url}/v1/messages`, post(body));
     assert.equal(res.status, 200);
-    const out = await res.json();
+    const out = (await res.json()) as { text: string; price: string };
     assert.equal(out.text, "echo: hello");
     assert.equal(out.price, "0.001808");
     assert.equal(gw.facilitator.settled, 1);
@@ -116,6 +114,13 @@ test("a paid call returns the answer and books the payment", async () => {
     assert.equal(gw.paid[0]?.tx, SETTLE_TX);
     assert.equal(gw.paid[0]?.amount, "1808");
     assert.equal(gw.paid[0]?.result.usage.output_tokens, 5);
+    const again = await ask(gw.url, payingFetch(), {
+      messages: [{ role: "user", content: "hi" }],
+      max_tokens: 10,
+    });
+    assert.equal(again.result.text, "echo: hi");
+    assert.equal(again.tx, SETTLE_TX);
+    assert.equal(again.payer, PAYER);
   } finally {
     gw.close();
   }
