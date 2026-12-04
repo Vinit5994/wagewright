@@ -9,9 +9,9 @@ import { DetailsStore } from "@wagewright/core/store";
  */
 
 function repoRoot(start = process.cwd()): string | undefined {
-  let dir = resolve(start);
+  let dir = resolve(/*turbopackIgnore: true*/ start);
   for (;;) {
-    if (existsSync(join(dir, "pnpm-workspace.yaml"))) return dir;
+    if (existsSync(join(/*turbopackIgnore: true*/ dir, "pnpm-workspace.yaml"))) return dir;
     const parent = dirname(dir);
     if (parent === dir) return undefined;
     dir = parent;
@@ -24,7 +24,9 @@ export function detailsStore(): DetailsStore | undefined {
   if (store === undefined) {
     const root = repoRoot();
     try {
-      store = root ? new DetailsStore(join(root, "data", "details.db")) : null;
+      store = root
+        ? new DetailsStore(join(/*turbopackIgnore: true*/ root, "data", "details.db"))
+        : null;
     } catch {
       store = null;
     }

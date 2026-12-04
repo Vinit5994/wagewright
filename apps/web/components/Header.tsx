@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { loadConfig } from "@wagewright/core";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
@@ -17,6 +18,12 @@ export function Logo() {
 }
 
 export function Header() {
+  let network = "testnet";
+  try {
+    network = loadConfig().HEDERA_NETWORK;
+  } catch {
+    // Bad .env: the pages say so; the header still renders.
+  }
   return (
     <header
       style={{
@@ -53,7 +60,7 @@ export function Header() {
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <span className="label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="live-dot" />
-          Testnet
+          {network === "mainnet" ? "Mainnet" : "Testnet"}
         </span>
         <Link href="/post" className="btn">
           Post a task

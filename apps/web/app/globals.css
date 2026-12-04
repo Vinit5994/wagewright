@@ -451,3 +451,70 @@ a {
 .btn-accent:hover {
   background: #c9461f;
 }
+
+.ticker {
+  background: var(--ink);
+  color: var(--on-dark);
+  overflow: hidden;
+  padding: 16px 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.ticker-track {
+  display: inline-flex;
+  white-space: nowrap;
+  padding-left: var(--gutter);
+  animation: ticker 60s linear infinite;
+}
+
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
+
+tfoot td {
+  padding: 13px 12px 0 0;
+  font-weight: 500;
+}
+
+details.job {
+  border-bottom: 1px solid var(--hair);
+}
+
+details.job > summary {
+  list-style: none;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 96px;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0;
+}
+
+details.job > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.job > summary .num {
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  details.job > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  details.job > summary .muted.num {
+    display: none;
+  }
+}

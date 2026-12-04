@@ -11,6 +11,7 @@ import {
   listingsFrom,
   profitCurve,
   replayAll,
+  sourceOf,
   specialistPay,
   tasksFrom,
   totals,
@@ -264,6 +265,7 @@ test("books total income, costs and profit, and split external costs", () => {
     [348_000n, 398_000n],
   );
   assert.equal(latestStatus(b.entries, MAIN).mode, "healthy");
+  assert.equal(sourceOf("hire-abc", "hire-abc"), "hire", "a hire is booked under its task id");
 });
 
 test("names: ours from the fleet, outside agents only from their own listing", () => {
@@ -302,4 +304,5 @@ test("usdc shows at least two decimals", () => {
   assert.equal(usdc("0.047979"), "0.047979");
   assert.equal(usdc("+0.5"), "+0.50");
   assert.equal(usdc("-1.2"), "-1.20");
+  assert.equal(usdc("0.048000"), "0.048");
 });

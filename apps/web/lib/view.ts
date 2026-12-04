@@ -358,9 +358,10 @@ export interface JobView {
 }
 
 export function sourceOf(jobId: string, taskId?: string): JobSource {
+  // A hire is a board task the main agent posted for an outside agent, booked under its task id.
+  if (jobId.startsWith("hire-")) return "hire";
   if (taskId) return "board";
   if (jobId.startsWith("check-")) return "direct";
-  if (jobId.startsWith("hire-")) return "hire";
   if (jobId.startsWith("gas-")) return "gas";
   return "other";
 }
@@ -636,7 +637,7 @@ export function usdc(amount: string): string {
   const plus = amount.startsWith("+");
   const body = amount.replace(/^[+-]/, "");
   const [whole = "0", frac = ""] = body.split(".");
-  return `${neg ? "-" : plus ? "+" : ""}${whole}.${frac.padEnd(2, "0")}`;
+  return `${neg ? "-" : plus ? "+" : ""}${whole}.${frac.replace(/0+$/, "").padEnd(2, "0")}`;
 }
 
 export function pct(n: number, of: number): string {
@@ -649,4 +650,23 @@ export function clock(ms: number): string {
 
 export function shortHash(h: string): string {
   return `${h.slice(0, 6)}…${h.slice(-4)}`;
+}
+
+/** A short line for a booked job, from what it was for. */
+export function jobLabel(job: JobView, tasksById: Map<string, TaskView>): string {
+  const task = job.taskId ? tasksById.get(job.taskId) : undefined;
+  if (task && job.source === "board") return KIND_LABEL[task.kind];
+  const roleFee = job.costs.find((l) => l.what.endsWith(" fee"))?.what.replace(/ fee$/, "");
+  switch (job.source) {
+    case "direct":
+      return roleFee ? `${roleFee} check, sold over x402` : "Check sold over x402";
+    case "hire": {
+      const hired = job.costs.find((l) => l.what.startsWith("hired "))?.what.slice(6);
+      return hired ? `Hired ${hired}` : "Outside hire";
+    }
+    case "gas":
+      return "HBAR for gas";
+    default:
+      return job.taskId ? "Board job" : SOURCE_LABEL[job.source];
+  }
 }
