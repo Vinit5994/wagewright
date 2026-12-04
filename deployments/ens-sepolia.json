@@ -1,0 +1,39 @@
+{
+  "network": "sepolia",
+  "parent": "wagewright.eth",
+  "owner": "0x6531C65AAA2fA9ACd087833A39035A3cCaA37af5",
+  "resolvers": {
+    "wagewright.eth": "0x5aA4FE72000dFc94aAC0B792703826cAe594Ce2e",
+    "auditor.wagewright.eth": "0x9Bb7E771977250bD48c9eBBdD5CFD3879CA65AFA",
+    "x402.wagewright.eth": "0x2c72242627424FeB2Fb559BBcf88832DaB78582b",
+    "readme.wagewright.eth": "0xC7A34aF5CA4eccd967eF237B64Df204B924b6517",
+    "gateway.wagewright.eth": "0x3e40DD0dDc6438dD1B4b05C6Fb207802048D9f8B"
+  },
+  "registries": {
+    "wagewright.eth": "0x11aF04Ca17ec354250144499E6A3cBcE10BF8357",
+    "agents.wagewright.eth": "0x8944dcA927044CBd0A5F109db00dA97DEd0bAc58"
+  },
+  "subnames": {
+    "auditor.wagewright.eth": true,
+    "x402.wagewright.eth": true,
+    "readme.wagewright.eth": true,
+    "gateway.wagewright.eth": true,
+    "agents.wagewright.eth": true
+  },
+  "records": {
+    "wagewright.eth": true,
+    "auditor.wagewright.eth": true,
+    "x402.wagewright.eth": true,
+    "readme.wagewright.eth": true,
+    "gateway.wagewright.eth": true,
+    "agents.wagewright.eth": true
+  },
+  "grants": {
+    "text:wagewright.eth": true,
+    "text:auditor.wagewright.eth": true,
+    "text:x402.wagewright.eth": true,
+    "text:readme.wagewright.eth": true,
+    "text:gateway.wagewright.eth": true
+  },
+  "registered": true
+}

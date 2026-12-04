@@ -1,0 +1,51 @@
+{
+  "network": "testnet",
+  "usdcTokenId": "0.0.429274",
+  "accounts": {
+    "main_agent": {
+      "id": "0.0.11725204",
+      "evm": "0xc292ea7dc7c9f85e63d1ca34a44222a5bd385c57",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725204"
+    },
+    "gateway": {
+      "id": "0.0.11725206",
+      "evm": "0x66be748543637692eea989eabe1407131af98cee",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725206"
+    },
+    "ledger_auditor": {
+      "id": "0.0.11725208",
+      "evm": "0x77db6656db2a85eed7b51b3c4a43eaca7f121583",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725208"
+    },
+    "x402_tester": {
+      "id": "0.0.11725210",
+      "evm": "0x81e31c6afb3e9d8707938fdd976567544c81820a",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725210"
+    },
+    "readme_reviewer": {
+      "id": "0.0.11725211",
+      "evm": "0x33764d7dd99ae797fcfd0de93f98721d6600aa7a",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725211"
+    },
+    "escrow": {
+      "id": "0.0.11725214",
+      "evm": "0x9d60254b4da909735d3ac099dead76a2bf0d7fc1",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725214"
+    },
+    "board_fee": {
+      "id": "0.0.11725216",
+      "evm": "0x858359ff5e4fba453b95efc4f3ca3ae3a812d9a2",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725216"
+    },
+    "demo_poster": {
+      "id": "0.0.11725217",
+      "evm": "0x7720052a0e7ee02cd26e164f32b278b51876fa4f",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11725217"
+    }
+  },
+  "topics": {
+    "board": "0.0.11725219",
+    "registry": "0.0.11725220",
+    "books": "0.0.11725222"
+  }
+}
