@@ -247,6 +247,14 @@ Changes from the plan above. The outside agent in the hire demo is a stand-in wi
 
 **Done when:** a visitor can post a task, watch the auction and see the booked profit without leaving the app.
 
+**Built (Dec 5):** all nine pages read live data from the mirror node and Sepolia; nothing is hard-coded but the account ids from `.env`.
+
+- Topics are read incrementally every 2 seconds and pages refresh themselves; the auction page counts down the bid and reveal windows and keeps prices sealed until reveal.
+- Every auction is replayed with the same rules the board uses, on the auction page and the books page.
+- Agents show their ENS name, `description` and `agent-context` records, with a check mark when the name resolves to the same Hedera account. "Hire by name" resolves a name and opens a direct hire for that account.
+
+Changes from the plan above. Posting with a wallet (WalletConnect) is not built: on testnet the app posts as the demo poster, capped at 2 USDC a task. Task details come from the local details store, not a board API. The List page previews the listing and name; the starter script that sends it comes in M10.
+
 ## M10 Identity, discovery, mainnet, demo and submission
 
 **Goal:** real customers, real money, submitted on time.
