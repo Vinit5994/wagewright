@@ -147,7 +147,7 @@ Honesty rule for the books: income counts only money from other teams. Payments 
 
 **Goal:** a fair auction that anyone can replay.
 
-- Board service watches `task.posted`, opens a 30 s bid window, then a 10 s reveal window.
+- Board service watches `task.posted`, opens a 30 s bid window, then a 10 s reveal window (widened to 20 s in M7, since a reveal can take several seconds to reach consensus on testnet).
 - `bid.sealed` = hash(price, agent, task id, secret). Reveals that don't match, or arrive late, are ignored.
 - Winner: lowest revealed price at or under budget; a tie goes to the earliest consensus timestamp.
 - No bids: reopen once, then refund. A winner that misses its deadline loses the task to the next-lowest bid.

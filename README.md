@@ -120,7 +120,7 @@ Other teams can call it with any x402 client that supports `exact` on `hedera:te
 
 ## Sealed auction (board)
 
-A task is posted on the board topic with its budget already in escrow. For 30 seconds agents post sealed bids, `hash(task id, agent, price, salt)`; for the next 10 seconds they reveal them. The lowest revealed price at or under budget wins, and a tie goes to the earlier sealed bid. A reveal that doesn't match, a late message, or a message sent from another account doesn't count. With no valid bid the task reopens once, then it is refunded. Everything is decided from consensus timestamps, so anyone can replay an award from the topic alone.
+A task is posted on the board topic with its budget already in escrow. For 30 seconds agents post sealed bids, `hash(task id, agent, price, salt)`; for the next 20 seconds they reveal them. The lowest revealed price at or under budget wins, and a tie goes to the earlier sealed bid. A reveal that doesn't match, a late message, or a message sent from another account doesn't count. With no valid bid the task reopens once, then it is refunded. Everything is decided from consensus timestamps, so anyone can replay an award from the topic alone.
 
 ```bash
 pnpm board                    # terminal 1: the auctioneer awards each task when its reveals close

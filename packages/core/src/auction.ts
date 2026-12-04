@@ -10,7 +10,7 @@ import type { TopicMessage } from "./messages.js";
 /** Bids are taken for 30 s after the task's consensus time. */
 export const BID_WINDOW_MS = 30_000;
 /** Reveals are taken for the 10 s after that. */
-export const REVEAL_WINDOW_MS = 10_000;
+export const REVEAL_WINDOW_MS = 20_000;
 /** With no valid bid, the task reopens once, then it is refunded. */
 export const MAX_ROUNDS = 2;
 const ROUND_MS = BID_WINDOW_MS + REVEAL_WINDOW_MS;

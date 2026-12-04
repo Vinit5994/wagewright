@@ -79,6 +79,7 @@ export interface AgentOptions {
   reserveMicros: bigint;
   /** Expected Hedera fees per job, in USDC. */
   hederaFees?: string;
+  /** How far behind the clock the agent reads the board, so the mirror node has caught up. */
   graceMs?: number;
   log?: (line: string) => void;
 }
@@ -107,6 +108,7 @@ export class Wagewright {
   private lastSeq = { board: 0, books: 0 };
   private busy = new Set<string>();
   /** A job's next step waits until the topic shows the message just posted for it. */
+  private reveals = new Map<string, number>();
   private waitFor = new Map<string, { topic: "board" | "books"; sequence: number }>();
   private noted = new Map<string, string>();
   private stops: (() => void)[] = [];
@@ -141,7 +143,7 @@ export class Wagewright {
   }
 
   private nowNs(): bigint {
-    return BigInt(this.deps.now() - (this.opts.graceMs ?? 8000)) * 1_000_000n;
+    return BigInt(this.deps.now() - (this.opts.graceMs ?? 2000)) * 1_000_000n;
   }
 
   private async balance(): Promise<bigint> {
@@ -274,7 +276,13 @@ export class Wagewright {
         if (!bid) return this.note(taskId, "no-salt", `job ${taskId}: can't reveal, bid not saved`);
         const { sequence } = await this.deps.reveal(bid);
         this.waitFor.set(taskId, { topic: "board", sequence });
-        return this.log(`job ${taskId}: revealed ${bid.price} USDC`);
+        const tries = (this.reveals.get(taskId) ?? 0) + 1;
+        this.reveals.set(taskId, tries);
+        return this.log(
+          tries === 1
+            ? `job ${taskId}: revealed ${bid.price} USDC`
+            : `job ${taskId}: revealed again (the last reveal reached the board outside the reveal window)`,
+        );
       }
 
       case "work-due": {

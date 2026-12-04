@@ -217,7 +217,7 @@ async function main() {
     escrowTx,
   });
   const posted = await waitForTask(net, c.BOARD_TOPIC_ID, taskId, boardStart);
-  console.log("  posted      waiting for bids (about 45 s)");
+  console.log("  posted      waiting for bids (about 55 s)");
 
   const award = await waitFor(
     c.BOARD_TOPIC_ID,

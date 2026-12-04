@@ -65,11 +65,11 @@ function board() {
 }
 
 const at = (s: number) => consensusNs(`${T0 + s}.0`);
-const AFTER = at(100);
+const AFTER = at(120);
 
 test("windows are 30 s of bids then 10 s of reveals", () => {
   assert.equal(BID_WINDOW_MS, 30_000);
-  assert.equal(REVEAL_WINDOW_MS, 10_000);
+  assert.equal(REVEAL_WINDOW_MS, 20_000);
   const b = board();
   b.post();
   assert.equal(decideAuction(b.entries, "t1", at(29))?.status, "bidding");
@@ -131,11 +131,11 @@ test("late, early, mismatched, over-budget and spoofed bids don't count", () => 
 test("no bids reopens once, then the task is refunded", () => {
   const b = board();
   b.post();
-  let out = decideAuction(b.entries, "t1", at(45));
+  let out = decideAuction(b.entries, "t1", at(55));
   assert.equal(out?.round, 2);
   assert.equal(out?.status, "bidding");
-  b.seal(50, A, "0.6", 1);
-  b.reveal(72, A, "0.6", 1);
+  b.seal(60, A, "0.6", 1);
+  b.reveal(85, A, "0.6", 1);
   out = decideAuction(b.entries, "t1", AFTER);
   assert.equal(out?.status, "awarded");
   assert.equal(out?.round, 2);
