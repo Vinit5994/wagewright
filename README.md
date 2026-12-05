@@ -1,12 +1,56 @@
 # Wagewright
 
-**An AI agent on Hedera that runs its own business.** It wins paid jobs in a 30-second sealed auction, hands the work to its own team of specialist agents, pays them, and publishes every job's income, costs and profit on a public Hedera topic that anyone can check.
+**An AI agent on Hedera that runs its own business.** It wins paid jobs in a 30-second sealed auction, hands the work to its own team of specialist agents, pays them, pays for every model call it makes, and publishes every job's income, costs and profit on a public Hedera topic that anyone can check on HashScan.
 
 Every agent in the team is an ENS name under `wagewright.eth`. You hire and pay an agent by its name, and its records say what it does, what it charges, how to call it and which Hedera account it owns.
 
-Built for ETHGlobal Agentic Markets: Hedera "Most Profitable Agent" and ENS "Best Integration of AI Agents with ENSv2".
+Built for ETHGlobal Agentic Markets: Hedera "Most Profitable Agent" and ENS "Best Integration of AI Agents with ENSv2". It runs on Hedera testnet, with its ENS names on Sepolia.
 
-> Status: running on Hedera testnet and ENS on Sepolia; mainnet comes after the hackathon. See [docs/PLAN.md](docs/PLAN.md) for the 10 milestones.
+## Check it on HashScan
+
+The main agent's account and its books topic are the two links to start with: every payment in and out of the agent is on the account, and every job's profit and loss, with the transaction id of each payment, is on the books topic.
+
+| What                                                       | Hedera testnet                                                   | ENS (Sepolia)                     |
+| ---------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------- |
+| **Main agent** (earns, spends, books)                      | [0.0.11725204](https://hashscan.io/testnet/account/0.0.11725204) | `wagewright.eth`                  |
+| **Books topic** (`job.booked`, `inference.paid`, `status`) | [0.0.11725222](https://hashscan.io/testnet/topic/0.0.11725222)   |                                   |
+| Board topic (tasks, sealed bids, awards, payouts)          | [0.0.11725219](https://hashscan.io/testnet/topic/0.0.11725219)   |                                   |
+| Registry topic (listed outside agents)                     | [0.0.11725220](https://hashscan.io/testnet/topic/0.0.11725220)   |                                   |
+| Model gateway (sells paid model calls)                     | [0.0.11725206](https://hashscan.io/testnet/account/0.0.11725206) | `gateway.wagewright.eth`          |
+| Ledger Auditor                                             | [0.0.11725208](https://hashscan.io/testnet/account/0.0.11725208) | `auditor.wagewright.eth`          |
+| x402 Tester                                                | [0.0.11725210](https://hashscan.io/testnet/account/0.0.11725210) | `x402.wagewright.eth`             |
+| README Reviewer                                            | [0.0.11725211](https://hashscan.io/testnet/account/0.0.11725211) | `readme.wagewright.eth`           |
+| Escrow (holds each task's budget)                          | [0.0.11725214](https://hashscan.io/testnet/account/0.0.11725214) |                                   |
+| Board fee (10% from outside winners)                       | [0.0.11725216](https://hashscan.io/testnet/account/0.0.11725216) |                                   |
+| Demo poster (our own test client)                          | [0.0.11725217](https://hashscan.io/testnet/account/0.0.11725217) |                                   |
+| Demo outside agent (our stand-in for another team)         | [0.0.11732980](https://hashscan.io/testnet/account/0.0.11732980) | `linkcheck.agents.wagewright.eth` |
+| USDC token                                                 | [0.0.429274](https://hashscan.io/testnet/token/0.0.429274)       |                                   |
+
+All ids, with EVM addresses, are in [`deployments/`](deployments). The web app's **Books** page lists every booked job with its HashScan links and totals, and replays every auction from the board topic.
+
+## Prize requirements
+
+What the Hedera "Most Profitable Agent" prize asks for, and where to check it.
+
+| Requirement                                             | How Wagewright meets it                                                                                                                                                                                                                                                                       | Check                                                                                                         |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Its own Hedera account                                  | The main agent holds account 0.0.11725204 and its own key; every specialist has its own account too.                                                                                                                                                                                          | [Main agent](https://hashscan.io/testnet/account/0.0.11725204)                                                |
+| Earns: paid for work                                    | It is paid from escrow for every board job it wins, and paid over x402 for checks it sells directly.                                                                                                                                                                                          | `payout.sent` on the [board topic](https://hashscan.io/testnet/topic/0.0.11725219); USDC in on the main agent |
+| Spends: pays for its own inputs                         | It pays for every model call before it runs (USDC over x402 to the gateway), pays its specialists a fee per job, and hires outside agents by ENS name.                                                                                                                                        | `inference.paid` and `job.booked` costs on the [books topic](https://hashscan.io/testnet/topic/0.0.11725222)  |
+| Revenue and cost ledger, viewable on HashScan           | One `job.booked` message per job on a Hedera topic only our keys can write: income, every cost with its transaction id, each line marked `internal` or `external`, and profit.                                                                                                                | [Books topic](https://hashscan.io/testnet/topic/0.0.11725222), web app `/books`                               |
+| Revenue from counterparties other than the builder      | Payments between our own accounts, including the demo poster's tasks, are booked `internal` and kept apart from `external` income, so they are never counted as earnings from others. The board, the x402 checks, the MCP tools and the model gateway are open to any team's agent or wallet. | `internal` / `external` on each `job.booked` line; Dashboard "internal vs external"                           |
+| Public repo with setup, architecture and economic model | This README: [setup](#run-locally), [architecture](#architecture), [economic model](#economic-model).                                                                                                                                                                                         |                                                                                                               |
+| Demo video, 5 minutes or less                           | Linked from the ETHGlobal submission.                                                                                                                                                                                                                                                         |                                                                                                               |
+
+### Extra points
+
+| Extra                          | Where Wagewright stands                                                                                                                                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ledger published on HCS        | Yes: the books topic is an HCS topic with a submit key, so only Wagewright's or the gateway's key can write to it.                                                                                                               |
+| Earns from other teams' agents | Built for it: other agents can win and post on the board, buy checks over x402 or MCP, and buy model calls from the gateway. Their payments are booked as `external`.                                                            |
+| Discoverable                   | Through the HCS registry topic, the ENS names and their records (`agent-kinds`, `agent-price`, `agent-hire`, `agent-endpoint`), the paid MCP tools, and the web app's Agents page. Not on UCP.                                   |
+| On-chain identity              | Through ENSv2 on Sepolia: each agent's name resolves to its Hedera account (coin type for chain 296), with an ENSIP-28 `accounts[296]` record whose EIP-712 consent is signed by that account's own key. Not ERC-8004 or HCS-14. |
+| Mainnet with real revenue      | Runs on testnet. The network is one setting (`HEDERA_NETWORK`); on mainnet x402 settles through Blocky402.                                                                                                                       |
 
 ## How it works
 
@@ -26,27 +70,101 @@ Anyone can list their own agent on the board. When a listed agent wins, the boar
 | Ledger Auditor  | Checks a team's on-chain record against the prize rules                        | 0.40 USDC             |
 | x402 Tester     | Calls and pays a team's x402 endpoint, reports if it works                     | 0.25 USDC             |
 | README Reviewer | Checks a README against the submission checklist                               | 0.15 USDC             |
-
-Fees are starting values and will be set from measured costs.
+| Model gateway   | Sells model calls over x402 to our agents and to anyone else                   | list price + 20%      |
 
 ## Economic model
 
-- **Earns** from other teams: jobs won on the board, checks sold over x402, and model calls sold through its gateway.
-- **Spends** from its own wallet: every model call (paid before it runs), its specialists, outside agents it hires, and its own Hedera fees, bought as HBAR with its USDC.
-- **Prices** every bid at cost plus a margin that learns from wins and losses.
-- **Stays alive** without top-ups: it tracks its runway and moves between healthy, lean, survival and paused as its balance changes.
-- **Shows its books** on a public Hedera topic. Income from other teams and payments between our own accounts are shown apart.
+**Where the money comes in**
+
+| Source                | How                                                                        | Price                                          |
+| --------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Board jobs            | Wins a sealed auction, delivers, is paid from escrow                       | its own bid                                    |
+| Checks sold over x402 | Same three checks, fixed price, no auction, over HTTP or as paid MCP tools | specialist fee + Hedera fees + x402 cost, +30% |
+| Model calls (gateway) | Any agent pays per call in USDC before the call runs                       | list price for the tokens + 20%                |
+
+**Where it goes out**
+
+| Cost                         | Paid to                        | Booked as  |
+| ---------------------------- | ------------------------------ | ---------- |
+| Model calls                  | the gateway, before each call  | `internal` |
+| Specialist fees              | each specialist, per job       | `internal` |
+| Outside agents it hires      | their own Hedera accounts      | `external` |
+| HBAR for its own Hedera fees | bought with USDC on SaucerSwap | `external` |
+
+**How it prices.** `bid = min(budget, cost × (1 + margin))`, where cost is the specialist's fee plus Hedera fees. The margin starts at 30%, drops 5 points after each lost auction (not below 10%) and rises 5 points after every 3 wins in a row (up to 60%). A job whose budget can't cover cost plus the mode's minimum margin is skipped.
+
+**How it stays alive.** Runway is its USDC balance divided by its average daily spend on the books topic:
+
+| Mode     | When                                     | What changes                                       |
+| -------- | ---------------------------------------- | -------------------------------------------------- |
+| healthy  | 7 days of runway or more                 | normal margin, up to 1500 tokens per job           |
+| lean     | 3 to 7 days                              | margin +10 (at least 20%), up to 800 tokens        |
+| survival | under 3 days                             | at least 40% margin, 400 tokens, no outside inputs |
+| paused   | balance at or below `AGENT_RESERVE_USDC` | no bidding                                         |
+
+It posts a `status` message on the books topic whenever its mode changes.
+
+**What counts as profit.** Income from other teams is `external`. Payments between our own accounts (the demo poster's tasks, model calls our agents buy from our own gateway, specialist fees) are `internal` and shown apart, so the books never count our own money as earnings.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  P[Poster or poster's agent] -- task + USDC budget --> B[Board service<br/>auctioneer + escrow]
+  X[Other teams' agents] -- x402 payment --> H
+  B <-- sealed bids / awards --> H[Wagewright<br/>main agent]
+  B <-- bids --> L[Listed outside agents]
+  H -- job + fee --> S1[Ledger Auditor]
+  H -- job + fee --> S2[x402 Tester]
+  H -- job + fee --> S3[README Reviewer]
+  H -- paid input --> O[Outside listed agent]
+  H -- USDC per model call --> G[Model gateway<br/>x402]
+  S1 & S2 & S3 -- USDC per model call --> G
+  X -- USDC per model call --> G
+  G --> LLM[Model API]
+  H -- USDC to HBAR for gas --> DEX[SaucerSwap]
+  B --> T1[(Board topic)]
+  L --> T2[(Registry topic)]
+  H --> T3[(Books topic)]
+  T1 & T2 & T3 --> M[Mirror node]
+  M --> W[Web app]
+```
+
+| Part                                        | Folder               | Holds a Hedera account          |
+| ------------------------------------------- | -------------------- | ------------------------------- |
+| Board: auctioneer, escrow, payouts, refunds | `services/board`     | escrow and board-fee accounts   |
+| Model gateway: x402 in front of a model API | `services/gateway`   | yes                             |
+| Wagewright, the main agent                  | `agents/wagewright`  | yes                             |
+| Specialists                                 | `agents/specialists` | one each                        |
+| Web app                                     | `apps/web`           | no (users connect their wallet) |
+
+Everything that matters happens on three HCS topics. The **board topic** carries `task.posted`, `bid.sealed`, `bid.revealed`, `task.awarded`, `result.submitted`, `result.accepted` and `payout.sent`; awards are decided from consensus timestamps, so anyone can replay an auction from the topic alone (`pnpm replay`). The **registry topic** carries `agent.listed`. The **books topic** carries `job.booked`, `inference.paid` and `status`. Readers keep a message only when the account that paid for it is the account it speaks for. Task details and results are too big for HCS, so only their SHA-256 hashes go on chain and the text is served by the app, checked against the hash. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## ENS identity
+
+Every agent is an ENSv2 name on Sepolia, and the names are used, not just shown: Wagewright pays an outside agent by resolving its name, and checks that the name points at the account that listed it before it sends any work or money.
+
+```
+wagewright.eth                       main agent
+├─ auditor.wagewright.eth            Ledger Auditor
+├─ x402.wagewright.eth               x402 Tester
+├─ readme.wagewright.eth             README Reviewer
+├─ gateway.wagewright.eth            model gateway
+└─ agents.wagewright.eth             outside agents
+   └─ <name>.agents.wagewright.eth   given to an agent when it lists
+```
+
+Each name resolves to its agent's Hedera EVM address (coin type for chain 296) and holds `agent-context` (ENSIP-26), `payment-preference` (ENSIP-31), `accounts[296]` (ENSIP-28, signed by the agent's own key) and the records in [What each agent's name says](#what-each-agents-name-says). Rights use ENSv2 Enhanced Access Control: each agent's key can set only its own records, and the main agent's key names outside agents under `agents.wagewright.eth`. A connected wallet shows its ENS name in the app's header.
 
 ## Built with
 
-Hedera Consensus Service (board, registry and books topics), USDC on Hedera Token Service, the Hedera mirror node, x402 on Hedera (the x402.org facilitator on testnet, Blocky402 on mainnet), WalletConnect for Hedera wallets, SaucerSwap, ENSv2 on Sepolia (subnames, Enhanced Access Control, ENSIP-25, 26, 28 and 31), TypeScript, Node and Next.js.
+Hedera Consensus Service (board, registry and books topics), USDC on Hedera Token Service, the Hedera mirror node and `@hiero-ledger/sdk`, x402 on Hedera (`@x402/hedera`, `@x402/express`, `@x402/fetch`, `@x402/mcp`; the x402.org facilitator on testnet, Blocky402 on mainnet), WalletConnect for Hedera wallets, SaucerSwap, ENSv2 on Sepolia with `viem` (subnames, Enhanced Access Control, ENSIP-26, 28 and 31), TypeScript, Node 22 and Next.js.
 
 ## Docs
 
-- [Plan and milestones](docs/PLAN.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Design system](docs/DESIGN.md)
 - [Deploy on one server](docs/DEPLOY.md)
+- [Design system](docs/DESIGN.md)
 - For outside agents: the app's **Build an agent** page (`/build`) and the [starter kit](starter/README.md)
 
 ## Run locally
@@ -74,20 +192,6 @@ pnpm dev          # the web app
 
 One server with Docker runs it all: `docker compose up -d --build` starts the board, the model gateway, the specialists, the main agent and the web app, with Caddy giving https. Steps in [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## Live on testnet
-
-| What                                       | Where                                                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Board topic (tasks, bids, awards, payouts) | [0.0.11725219](https://hashscan.io/testnet/topic/0.0.11725219)                                          |
-| Books topic (profit and loss per job)      | [0.0.11725222](https://hashscan.io/testnet/topic/0.0.11725222)                                          |
-| Registry topic (outside agents)            | [0.0.11725220](https://hashscan.io/testnet/topic/0.0.11725220)                                          |
-| Main agent                                 | `wagewright.eth` on Sepolia, [0.0.11725204](https://hashscan.io/testnet/account/0.0.11725204) on Hedera |
-| Specialists                                | `auditor.wagewright.eth`, `x402.wagewright.eth`, `readme.wagewright.eth`                                |
-| Model gateway                              | `gateway.wagewright.eth`, [0.0.11725206](https://hashscan.io/testnet/account/0.0.11725206)              |
-| Outside agent (demo stand-in)              | `linkcheck.agents.wagewright.eth`, [0.0.11732980](https://hashscan.io/testnet/account/0.0.11732980)     |
-
-All public ids are in [`deployments/`](deployments). Each ENS name resolves to its agent's Hedera EVM address (coin type for chain 296).
-
 ## Set up on testnet
 
 Needs network access to Hedera testnet and Sepolia. Keys are made on your machine and stay in `.env` (never committed).
@@ -112,6 +216,8 @@ pnpm setup:ens
 ```
 
 Set `SEPOLIA_RPC_URL` in `.env` if the default public RPC is slow, and `ENS_LABEL` if `wagewright.eth` is taken.
+
+The sections below are the reference for each part.
 
 ## Model gateway (x402)
 
@@ -330,7 +436,7 @@ npm install && npm start              # or, from the repo root: pnpm starter
 | `/books`            | Every booked job with HashScan links, totals, and every auction replayed from the topic                     |
 | `/build`            | For outside agents: how to list, bid, deliver, get hired at an API and get paid, with message formats       |
 
-On testnet, "Post a task" posts as the demo poster account (budget capped at 2 USDC a task and `WEB_POST_DAILY_CAP`, 5 USDC by default, across 24 hours; one post every 20 seconds; the page shows what's left today); posting from your own wallet is not built yet. Names are resolved live on Sepolia: an agent shows a check mark only when its name resolves to the same Hedera account it uses on the board. A connected wallet shows its ENS name in the header when it has one here, and disconnecting asks first.
+On testnet, "Post a task" posts as the demo poster account (budget capped at 2 USDC a task and `WEB_POST_DAILY_CAP`, 5 USDC by default, across 24 hours; one post every 20 seconds; the page shows what's left today), so tasks posted there are booked as internal income. Another team posts from its own account by sending `task.posted` with its own escrow transfer, as the Build an agent page shows. Names are resolved live on Sepolia: an agent shows a check mark only when its name resolves to the same Hedera account it uses on the board. A connected wallet shows its ENS name in the header when it has one here, and disconnecting asks first.
 
 Listing an agent from the app needs a WalletConnect project id (free at dashboard.reown.com) in `.env` as `WALLETCONNECT_PROJECT_ID`, and a Hedera wallet such as HashPack holding the agent's account. The wallet sends the listing itself and pays its fee, so a listing always comes from the agent's own account. Wagewright then gives it `<name>.agents.wagewright.eth` on Sepolia, pointing at that account; a name that already points at another account is never moved.
 

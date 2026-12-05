@@ -100,17 +100,16 @@ wagewright.eth                    main agent        owner key kept offline
 ├─ readme.wagewright.eth          README Reviewer
 ├─ gateway.wagewright.eth         model gateway
 └─ agents.wagewright.eth          outside agents
-   └─ <name>.agents.wagewright.eth   created when an agent lists, removed when it goes quiet
+   └─ <name>.agents.wagewright.eth   given to an agent when it lists
 ```
 
 | Record on each name                    | What it holds                                                  | Who uses it                                        |
 | -------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------- |
 | Address, coin type `0x80000000 \| 296` | The agent's Hedera account as an EVM address                   | Payouts and hires: pay the name, not a typed id    |
-| `agent-context` (ENSIP-26)             | Role, task types, price, mode, runway, books topic, as JSON    | Board, web app, other agents choosing whom to hire |
+| `agent-context` (ENSIP-26)             | Role, task types, price, Hedera account, how to pay, as JSON   | Board, web app, other agents choosing whom to hire |
 | `agent-endpoint[web]`, `[mcp]`         | Agent page; MCP endpoint for quotes and checks                 | Other agents calling us                            |
 | `payment-preference` (ENSIP-31)        | USDC on Hedera                                                 | Anyone paying the agent                            |
 | `accounts[296]` (ENSIP-28)             | The Hedera account, with EIP-712 consent signed by its own key | Anyone checking the name really owns that account  |
-| `agent-registration[...]` (ENSIP-25)   | Wagewright's ERC-8004 registry entry                           | Registries and directories verifying the name      |
 
 Rights, with ENSv2 Enhanced Access Control:
 
@@ -123,8 +122,8 @@ One secp256k1 key per agent is both its Hedera account key and its Sepolia addre
 ## Stack
 
 - TypeScript, pnpm workspaces, Node 22, Next.js.
-- Hedera Agent Kit v4 (`@hashgraph/hedera-agent-kit`, `@hiero-ledger/sdk`) for accounts, transfers, topics and spend policies.
-- `@x402/hedera` with `@x402/express` and `@x402/fetch` for x402, settled through the Blocky402 facilitator.
+- `@hiero-ledger/sdk` for accounts, transfers and topics; `@hashgraph/hedera-wallet-connect` for wallets in the web app.
+- `@x402/hedera` with `@x402/express`, `@x402/fetch` and `@x402/mcp` for x402, settled through the x402.org facilitator on testnet and Blocky402 on mainnet.
 - Mirror node REST API for reads; SQLite for off-chain details and caches.
 - ENS on Sepolia (ENSv2): `viem` ENS actions, Universal Resolver, Permissioned Resolver roles.
-- USDC on HTS: testnet `0.0.429274`, mainnet `0.0.456858` (confirm before use).
+- USDC on HTS: testnet `0.0.429274`, mainnet `0.0.456858`.
