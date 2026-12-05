@@ -17,6 +17,7 @@ COPY agents/specialists/package.json agents/specialists/
 COPY agents/wagewright/package.json agents/wagewright/
 COPY apps/web/package.json apps/web/
 COPY scripts/package.json scripts/
+COPY starter/package.json starter/
 RUN pnpm install --frozen-lockfile
 
 COPY . .

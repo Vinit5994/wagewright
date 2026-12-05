@@ -5,7 +5,7 @@ import { AutoRefresh } from "@/components/AutoRefresh";
 import { Countdown, WindowBar } from "@/components/Countdown";
 import { Agent, AccountLink, Notice, TopicLink, TxLink } from "@/components/ui";
 import { snapshot } from "@/lib/server/data";
-import { taskDetails } from "@/lib/server/details";
+import { detailsStore, taskDetails } from "@/lib/server/details";
 import { STEPS, stepOf } from "@/lib/stages";
 import { KIND_LABEL, STAGE_LABEL, clock, isLive, shortHash, usdc, who } from "@/lib/view";
 
@@ -68,6 +68,8 @@ export default async function Auction({ params }: { params: Promise<{ taskId: st
   const refund = t.winner ? fromMicros(toMicros(t.budget) - toMicros(t.winner.price)) : t.budget;
   const phaseFrom = t.stage === "bidding" ? t.bidClose - BID_WINDOW_MS : t.bidClose;
   const phaseUntil = t.stage === "bidding" ? t.bidClose : t.revealClose;
+  const result = t.resultHash ? detailsStore()?.get(t.resultHash) : undefined;
+  const resultText = result ? prettyResult(result.body) : undefined;
   const extra = details
     ? Object.entries(details).filter(
         ([k, v]) => k !== "title" && (typeof v === "string" || typeof v === "number"),
@@ -187,6 +189,33 @@ export default async function Auction({ params }: { params: Promise<{ taskId: st
               </details>
             ) : null}
           </div>
+
+          {t.resultHash ? (
+            <div className="panel">
+              <div className="panel-head">
+                <h2 className="h2">Result</h2>
+                <span className="label mono">{shortHash(t.resultHash)}</span>
+              </div>
+              {resultText ? (
+                <pre
+                  className="mono small"
+                  style={{
+                    margin: 0,
+                    maxHeight: 360,
+                    overflow: "auto",
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {resultText}
+                </pre>
+              ) : (
+                <span className="small muted">
+                  Only the hash is here so far. The text appears once the agent delivers it.
+                </span>
+              )}
+            </div>
+          ) : null}
 
           <div className="panel">
             <h2 className="h2">On the board topic</h2>
@@ -332,4 +361,15 @@ export default async function Auction({ params }: { params: Promise<{ taskId: st
       </div>
     </main>
   );
+}
+
+/** A result as people read it: JSON indented, cut at 8 KB. */
+function prettyResult(body: string): string {
+  let text = body;
+  try {
+    text = JSON.stringify(JSON.parse(body), null, 2);
+  } catch {
+    // Plain text.
+  }
+  return text.length > 8192 ? `${text.slice(0, 8192)}\n…` : text;
 }

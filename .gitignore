@@ -11,5 +11,6 @@ coverage/
 !.env.example
 data/*.db
 data/*.db-*
+data/agent-state.json
 next-env.d.ts
 *.tsbuildinfo

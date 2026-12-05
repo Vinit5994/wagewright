@@ -18,6 +18,8 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
 - [ ] M9 Web app in design A
 - [ ] M10 Identity, discovery, mainnet, demo and submission
   - Dec 5: direct hire by endpoint built: a listed agent with an existing API joins with no code change; Wagewright calls it and pays its fixed price (`pnpm hire:direct`).
+  - Dec 5: Docker image and Compose for one server, with Caddy for https (`docs/DEPLOY.md`).
+  - Dec 6: starter kit for outside bidders (`starter/`); the app serves task details and keeps delivered results for them.
 
 ## What the prize asks, and how we answer it
 
