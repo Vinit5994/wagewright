@@ -47,6 +47,8 @@ export const configSchema = z.object({
   ENS_OWNER_KEY: optionalString,
   SEPOLIA_RPC_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   APP_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  /** WalletConnect (Reown) project id: lets visitors connect HashPack or another Hedera wallet. */
+  WALLETCONNECT_PROJECT_ID: optionalString,
   /** Empty means the default for the network: x402.org on testnet, Blocky402 on mainnet. */
   X402_FACILITATOR_URL: z.preprocess(
     (v) => (v === "" ? undefined : v),

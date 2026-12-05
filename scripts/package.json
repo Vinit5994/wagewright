@@ -23,6 +23,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@wagewright/board": "workspace:*",
     "@wagewright/core": "workspace:*",
+    "@wagewright/ens": "workspace:*",
     "@wagewright/gateway": "workspace:*",
     "@wagewright/hedera": "workspace:*",
     "@wagewright/specialists": "workspace:*",

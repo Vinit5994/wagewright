@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { loadConfig } from "@wagewright/core";
+import { ConnectButton } from "./wallet/ConnectButton";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
@@ -62,6 +63,7 @@ export function Header() {
           <span className="live-dot" />
           {network === "mainnet" ? "Mainnet" : "Testnet"}
         </span>
+        <ConnectButton />
         <Link href="/post" className="btn">
           Post a task
         </Link>

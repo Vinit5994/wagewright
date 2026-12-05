@@ -92,6 +92,11 @@ export function ensRecord(e: Env, name: string): Promise<EnsRecord> {
   return value;
 }
 
+/** Drops a cached read, after the app has just changed that name. */
+export function forgetEnsRecord(name: string): void {
+  cache.delete(name.toLowerCase());
+}
+
 /** Turns what someone typed into a full name: "linkcheck" -> "linkcheck.agents.wagewright.eth". */
 export function fullName(e: Env, typed: string): string | undefined {
   const name = typed.trim().toLowerCase();

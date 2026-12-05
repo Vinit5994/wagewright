@@ -31,7 +31,7 @@ import {
   type TopicEntry,
 } from "@wagewright/hedera";
 import { repoRoot } from "./env.js";
-import { nameOutsideAgent, resolveAgent } from "./ens/agents.js";
+import { nameOutsideAgent, resolveAgent } from "@wagewright/ens";
 
 /**
  * Wagewright hires an outside listed agent by its ENS name, through the board,

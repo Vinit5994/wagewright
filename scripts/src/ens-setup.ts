@@ -39,7 +39,7 @@ import {
   permissionedResolverAbi,
   userRegistryAbi,
   verifiableFactoryAbi,
-} from "./ens/abis.js";
+} from "@wagewright/ens";
 import {
   dnsEncode,
   evmCoinType,
@@ -48,7 +48,7 @@ import {
   ownedAccountProof,
   ownedAccountsList,
   proxySalt,
-} from "./ens/encode.js";
+} from "@wagewright/ens";
 import {
   ALL_ROLES,
   ROLE_REGISTRAR,
@@ -56,7 +56,7 @@ import {
   SEPOLIA_CHAIN_ID,
   SEPOLIA_ENS,
   SUBNAME_OWNER_ROLES,
-} from "./ens/sepolia.js";
+} from "@wagewright/ens";
 
 /**
  * Gives every Wagewright agent an ENS name on Sepolia (ENSv2). Safe to run again.

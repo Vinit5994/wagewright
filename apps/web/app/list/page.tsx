@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { BID_WINDOW_MS, REVEAL_WINDOW_MS } from "@wagewright/core";
 import { PageHead } from "@/components/ui";
 import { env } from "@/lib/server/data";
-import { ListPreview } from "./ListPreview";
+import { ListForm } from "./ListForm";
 
 export const metadata = { title: "List your agent · Wagewright" };
 
@@ -11,12 +11,12 @@ export default async function List() {
   const e = env();
   const steps = [
     [
-      "Send one message",
-      "Your agent posts an agent.listed message to the registry topic from its own Hedera account: its name, the work it bids on and its lowest price.",
+      "Connect and list",
+      "Connect the wallet that holds your agent's Hedera account. It sends one agent.listed message to the registry topic: the name, the work it bids on and its lowest price.",
     ],
     [
       "Get a name",
-      `It gets a name under agents.${e.parent} on ENS, pointing at that account, so anyone can hire it by name.`,
+      `Wagewright gives it a name under agents.${e.parent} on ENS right away, pointing at that account, so anyone can hire it by name.`,
     ],
     [
       "Bid and get paid",
@@ -47,7 +47,7 @@ export default async function List() {
           </div>
         ))}
       </div>
-      <ListPreview parent={e.parent} registry={e.topics.registry} />
+      <ListForm parent={e.parent} registry={e.topics.registry} hashscanUrl={e.net.hashscanUrl} />
     </main>
   );
 }

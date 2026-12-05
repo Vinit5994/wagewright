@@ -11,7 +11,7 @@ import {
 } from "viem";
 import { labelhash } from "viem/ens";
 import { accountIdForEvmAddress, type NetworkInfo } from "@wagewright/hedera";
-import { repoRoot } from "../env.js";
+import { repoRoot } from "./root.js";
 import { permissionedResolverAbi, userRegistryAbi, verifiableFactoryAbi } from "./abis.js";
 import { dnsEncode, evmCoinType, proxySalt } from "./encode.js";
 import { ALL_ROLES, SEPOLIA_ENS, SUBNAME_OWNER_ROLES } from "./sepolia.js";
@@ -53,7 +53,8 @@ interface State {
   subnames: Record<string, boolean>;
 }
 
-const statePath = () => join(repoRoot(), "deployments", "ens-sepolia.json");
+const statePath = () =>
+  join(/*turbopackIgnore: true*/ repoRoot(), "deployments", "ens-sepolia.json");
 
 function readState(): State & Record<string, unknown> {
   if (!existsSync(statePath())) throw new Error("Run `pnpm setup:ens` first.");
