@@ -114,7 +114,7 @@ export function Agent({
       <span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         {name}
         {tag && isAgent ? (
-          <span className={w.ours ? "chip chip-ink" : "chip chip-outside"}>
+          <span className={w.ours ? "chip chip-ink" : "chip chip-line"}>
             {w.ours ? "WAGEWRIGHT TEAM" : "OUTSIDE AGENT"}
           </span>
         ) : null}

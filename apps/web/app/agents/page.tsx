@@ -79,7 +79,7 @@ export default async function Agents({
                     className="panel"
                     style={{
                       background: "transparent",
-                      border: isMain ? "3px solid var(--ink)" : "2px solid var(--ink)",
+                      border: isMain ? "2px solid var(--accent)" : "2px solid var(--ink)",
                     }}
                   >
                     <div className="panel-head">
@@ -149,7 +149,7 @@ export default async function Agents({
                           DIRECT HIRE
                         </span>
                       ) : (
-                        <span className="chip chip-outside">OUTSIDE AGENT</span>
+                        <span className="chip chip-line">OUTSIDE AGENT</span>
                       )}
                     </div>
                     <span style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{l.name}</span>
