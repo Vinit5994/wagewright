@@ -104,8 +104,11 @@ const server = createService({
   store: (report) => store.put("result", report),
   log: (line) => console.log(`${new Date().toISOString().slice(11, 19)}  ${line}`),
 });
-server.listen(Number(url.port || cfg.SPECIALISTS_PORT), "127.0.0.1", () => {
-  console.log(`Specialists on ${net.network}, listening on ${url.origin} (localhost only)`);
+server.listen(Number(url.port || cfg.SPECIALISTS_PORT), cfg.SPECIALISTS_HOST, () => {
+  console.log(
+    `Specialists on ${net.network}, listening on ${url.origin}` +
+      (cfg.SPECIALISTS_HOST === "127.0.0.1" ? " (localhost only)" : ` (${cfg.SPECIALISTS_HOST})`),
+  );
   for (const [kind, h] of hired) {
     console.log(
       `  ${h.specialist.role.padEnd(16)} ${kind.padEnd(14)} fee ${h.fee} USDC  ${hashscan.account(net, h.account)}`,

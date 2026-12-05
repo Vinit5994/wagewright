@@ -76,6 +76,11 @@ export const configSchema = z.object({
     z.coerce.number().int().positive().default(8403),
   ),
   SPECIALISTS_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  /** Where the specialists listen. Localhost by default; 0.0.0.0 inside Docker's private network. */
+  SPECIALISTS_HOST: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.string().default("127.0.0.1"),
+  ),
   /** Where Wagewright sells checks over x402, with no auction. */
   AGENT_SALES_PORT: z.preprocess(
     (v) => (v === "" ? undefined : v),

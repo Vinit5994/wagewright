@@ -1,0 +1,66 @@
+# Wagewright on one server: docker compose up -d --build
+# Keys come from .env next to this file. Task details, profiles and the agent's
+# bid salts live in ./data; the ENS state in ./deployments. Both stay on the server.
+# Only Caddy is reachable from outside (ports 80 and 443).
+
+x-app: &app
+  image: wagewright:latest
+  build: .
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - ./data:/app/data
+    - ./deployments:/app/deployments
+  environment:
+    GATEWAY_URL: http://gateway:8402
+    SPECIALISTS_URL: http://specialists:8403
+    SPECIALISTS_HOST: 0.0.0.0
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  board:
+    <<: *app
+    working_dir: /app/services/board
+    command: ["node", "dist/index.js"]
+
+  gateway:
+    <<: *app
+    working_dir: /app/services/gateway
+    command: ["node", "dist/index.js"]
+    depends_on: [board]
+
+  specialists:
+    <<: *app
+    working_dir: /app/agents/specialists
+    command: ["node", "dist/index.js"]
+    depends_on: [gateway]
+
+  agent:
+    <<: *app
+    working_dir: /app/agents/wagewright
+    command: ["node", "dist/index.js"]
+    depends_on: [gateway, specialists]
+
+  web:
+    <<: *app
+    working_dir: /app/apps/web
+    command: ["node_modules/.bin/next", "start", "-p", "3000"]
+    depends_on: [board]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, gateway, agent]
+
+volumes:
+  caddy_data:
+  caddy_config:

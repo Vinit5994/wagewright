@@ -1,0 +1,14 @@
+# Keys and local state never go into the image: .env comes in at run time,
+# data/ and deployments/ are mounted from the server.
+.env
+.env.*
+!.env.example
+data/
+node_modules/
+**/node_modules/
+**/dist/
+**/.next/
+*.tsbuildinfo
+.git/
+*.log
+.DS_Store

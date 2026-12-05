@@ -58,6 +58,10 @@ pnpm build
 pnpm dev          # web app on http://localhost:3000
 ```
 
+## Deploy
+
+One server with Docker runs it all: `docker compose up -d --build` starts the board, the model gateway, the specialists, the main agent and the web app, with Caddy giving https. Steps in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Live on testnet
 
 | What                                       | Where                                                                                                   |

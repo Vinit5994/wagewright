@@ -1,0 +1,17 @@
+# https for the three public parts, with certificates from Let's Encrypt.
+# APP_DOMAIN in .env, e.g. wagewright.xyz, or <ip-with-dashes>.sslip.io without a domain.
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+# The model gateway, sold over x402.
+gateway.{$APP_DOMAIN} {
+	reverse_proxy gateway:8402
+}
+
+# Wagewright's own check sales (HTTP and MCP), sold over x402.
+agent.{$APP_DOMAIN} {
+	reverse_proxy agent:8404
+}
