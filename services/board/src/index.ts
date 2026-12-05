@@ -1,4 +1,10 @@
-import { FLEET, loadConfig, requireConfig } from "@wagewright/core";
+import {
+  BID_WINDOW_MS,
+  FLEET,
+  REVEAL_WINDOW_MS,
+  loadConfig,
+  requireConfig,
+} from "@wagewright/core";
 import { hashscan, makeClient, networkInfo, signer } from "@wagewright/hedera";
 import { Board } from "./board.js";
 import { hederaTreasury } from "./treasury.js";
@@ -33,7 +39,9 @@ console.log(`  escrow and awards ${hashscan.account(net, c.ESCROW_ID)}`);
 console.log(
   `  board fee to ${c.BOARD_FEE_ID}, 10% on listed agents, none on our ${houseAgents.size}`,
 );
-console.log("  30 s of sealed bids, 10 s of reveals, lowest price wins\n");
+console.log(
+  `  ${BID_WINDOW_MS / 1000} s of sealed bids, ${REVEAL_WINDOW_MS / 1000} s of reveals, lowest price wins\n`,
+);
 board.start();
 
 const stop = () => {
