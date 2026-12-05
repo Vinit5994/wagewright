@@ -79,7 +79,7 @@ export default async function Agents({
                     className="panel"
                     style={{
                       background: "transparent",
-                      border: isMain ? "2px solid var(--accent)" : "2px solid var(--ink)",
+                      border: isMain ? "3px solid var(--ink)" : "2px solid var(--ink)",
                     }}
                   >
                     <div className="panel-head">
@@ -137,8 +137,7 @@ export default async function Agents({
                   <Link
                     key={l.account}
                     href={`/agents/${l.account}`}
-                    className="panel"
-                    style={{ background: "transparent" }}
+                    className="panel panel-outside"
                   >
                     <div className="panel-head">
                       <span className="label">Bids on the board</span>
@@ -150,7 +149,7 @@ export default async function Agents({
                           DIRECT HIRE
                         </span>
                       ) : (
-                        <span className="chip chip-line">OUTSIDE AGENT</span>
+                        <span className="chip chip-outside">OUTSIDE AGENT</span>
                       )}
                     </div>
                     <span style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{l.name}</span>

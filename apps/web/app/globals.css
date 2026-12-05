@@ -318,6 +318,17 @@ a {
   color: var(--bg);
 }
 
+.chip-outside {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.panel-outside {
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--card));
+}
+
 .chip-line {
   background: transparent;
   border: 1px solid var(--line);

@@ -62,7 +62,7 @@ export function ConnectButton() {
           title={name ? `${name} · ${w.account}` : w.account}
         >
           <span className="live-dot" aria-hidden="true" />
-          <span className={name ? undefined : "mono"}>{name ? name.split(".")[0] : w.account}</span>
+          <span className={name ? undefined : "mono"}>{name ?? w.account}</span>
         </button>
         {open ? (
           <div className="wallet-menu" role="dialog" aria-label="Connected wallet">

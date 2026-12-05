@@ -68,7 +68,7 @@ export default async function AgentProfile({ params }: { params: Promise<{ accou
       <div className="page-head">
         <div>
           <div className="chips" style={{ marginBottom: 10 }}>
-            <span className={w.ours ? "chip chip-ink" : "chip chip-line"}>
+            <span className={w.ours ? "chip chip-ink" : "chip chip-outside"}>
               {w.ours ? "WAGEWRIGHT TEAM" : "OUTSIDE AGENT"}
             </span>
             <span className="chip">{w.role}</span>
