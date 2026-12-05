@@ -48,6 +48,7 @@ import {
   ownedAccountProof,
   ownedAccountsList,
   proxySalt,
+  syncTextRecords,
 } from "@wagewright/ens";
 import {
   ALL_ROLES,
@@ -521,7 +522,39 @@ async function main() {
     }
   }
 
-  // 7. Read everything back through the Universal Resolver, as any app would.
+  // 7. How to reach and hire each agent, kept current on every run: the main agent's
+  //    paid checks (HTTP and MCP), the gateway's model calls, kinds and prices.
+  const https = (url: string | undefined) =>
+    url && url.startsWith("https://") ? url.replace(/\/+$/, "") : undefined;
+  const sales = https(cfg.AGENT_SALES_URL);
+  const gateway = https(cfg.GATEWAY_PUBLIC_URL);
+  for (const m of members) {
+    const name = m.label === null ? parent : `${m.label}.${parent}`;
+    const records: Record<string, string> = { "agent-kinds": m.kinds.join(",") };
+    if (m.label === null) {
+      records["agent-hire"] = "auction";
+      if (sales) {
+        records["agent-endpoint[http]"] = `${sales}/v1/checks`;
+        records["agent-endpoint[mcp]"] = `${sales}/mcp`;
+      }
+    } else if (m.envPrefix === "GATEWAY") {
+      records["agent-hire"] = "x402, per call";
+      if (gateway) records["agent-endpoint[http]"] = `${gateway}/v1/messages`;
+    } else {
+      records["agent-hire"] = `through ${parent}`;
+      if (m.fee) records["agent-price"] = `${m.fee} USDC`;
+    }
+    await syncTextRecords({
+      pub,
+      wallet,
+      resolver: state.resolvers[name] as Hex,
+      name,
+      records,
+      log: (line) => console.log(line),
+    });
+  }
+
+  // 8. Read everything back through the Universal Resolver, as any app would.
   console.log("\nResolving through ENS:");
   const names = members.map((m) => ({
     m,

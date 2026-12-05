@@ -32,6 +32,8 @@ const KINDS = [
 
 export function PostForm(props: {
   maxBudget: string;
+  dailyCap: string;
+  leftToday?: string;
   enabled: boolean;
   forAgent?: string;
   forName?: string;
@@ -188,7 +190,9 @@ export function PostForm(props: {
           ) : null}
           <p className="small muted" style={{ margin: 0, lineHeight: 1.5 }}>
             Testnet demo: this page posts from the demo poster account and pays with its test USDC,
-            up to {props.maxBudget} USDC. Posting from your own wallet isn&apos;t wired in yet.
+            up to {props.maxBudget} USDC a task and {props.dailyCap} USDC a day
+            {props.leftToday !== undefined ? ` (${props.leftToday} USDC left today)` : ""}. Posting
+            from your own wallet isn&apos;t wired in yet.
           </p>
         </div>
         <div className="panel">

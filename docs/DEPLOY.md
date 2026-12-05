@@ -50,6 +50,8 @@ Then on the server, in `.env`:
 APP_DOMAIN=example.com
 APP_URL=https://example.com
 AGENT_SALES_URL=https://agent.example.com
+GATEWAY_PUBLIC_URL=https://gateway.example.com
+WEB_POST_DAILY_CAP=5       # USDC the Post page may spend from the demo poster per 24 hours
 LLM_API_KEY=...            # the gateway can't use `ant auth login` inside a container
 DIRECT_HIRE_LOCAL=         # empty: no localhost endpoints on a server
 ```
@@ -57,6 +59,8 @@ DIRECT_HIRE_LOCAL=         # empty: no localhost endpoints on a server
 ```bash
 chmod 600 .env
 ```
+
+Once these are set, run `pnpm setup:ens` once more (on your own computer is fine, with the same `.env` values) so the ENS names carry the public endpoints. It only rewrites records that changed.
 
 `GATEWAY_URL` and `SPECIALISTS_URL` are set by `docker-compose.yml` to the services' private addresses, so leave them as they are. If visitors list agents with a wallet, add the domain to the WalletConnect project's allowed domains at dashboard.reown.com.
 

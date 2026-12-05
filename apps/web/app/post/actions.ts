@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { makeClient, publish, signer, transferUsdc } from "@wagewright/hedera";
-import { env } from "@/lib/server/data";
+import { env, topicEntries } from "@/lib/server/data";
 import { detailsStore } from "@/lib/server/details";
-import { parsePost } from "@/lib/post";
+import { leftToday, parsePost, spentToday } from "@/lib/post";
+import { toMicros } from "@wagewright/core";
 
 export interface PostState {
   error?: string;
@@ -36,6 +37,20 @@ export async function postTask(_prev: PostState, data: FormData): Promise<PostSt
   if ("error" in input) return input;
   const store = detailsStore();
   if (!store) return { error: "Couldn't open the details store (data/details.db)." };
+  const spent = spentToday(
+    await topicEntries(e.net, c.BOARD_TOPIC_ID),
+    c.DEMO_POSTER_ID,
+    Date.now(),
+  );
+  if (spent + toMicros(input.budget) > toMicros(c.WEB_POST_DAILY_CAP)) {
+    const left = leftToday(c.WEB_POST_DAILY_CAP, spent);
+    return {
+      error:
+        left === "0"
+          ? `This page has used its ${c.WEB_POST_DAILY_CAP} USDC for today. Try again tomorrow.`
+          : `Only ${left} USDC is left of this page's ${c.WEB_POST_DAILY_CAP} USDC a day. Lower the budget.`,
+    };
+  }
   if (Date.now() - (g.__wwLastPost ?? 0) < GAP_MS)
     return { error: "One post every 20 seconds, please. Try again in a moment." };
   g.__wwLastPost = Date.now();

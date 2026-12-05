@@ -1,6 +1,6 @@
 import { PageHead } from "@/components/ui";
-import { env } from "@/lib/server/data";
-import { MAX_WEB_BUDGET } from "@/lib/post";
+import { env, topicEntries } from "@/lib/server/data";
+import { MAX_WEB_BUDGET, leftToday, spentToday } from "@/lib/post";
 import { connection } from "next/server";
 import { TASK_KINDS, type TaskKind } from "@wagewright/core";
 import { PostForm } from "./PostForm";
@@ -19,6 +19,13 @@ export default async function Post({
   const enabled =
     c.HEDERA_NETWORK === "testnet" &&
     !!(c.DEMO_POSTER_ID && c.DEMO_POSTER_KEY && c.ESCROW_ID && c.BOARD_TOPIC_ID);
+  const left =
+    enabled && c.DEMO_POSTER_ID
+      ? leftToday(
+          c.WEB_POST_DAILY_CAP,
+          spentToday(await topicEntries(e.net, c.BOARD_TOPIC_ID), c.DEMO_POSTER_ID, Date.now()),
+        )
+      : undefined;
   const forAgent = q.for && /^\d+\.\d+\.\d+$/.test(q.for) ? q.for : undefined;
   return (
     <main className="page">
@@ -39,6 +46,8 @@ export default async function Post({
       ) : null}
       <PostForm
         maxBudget={MAX_WEB_BUDGET}
+        dailyCap={c.WEB_POST_DAILY_CAP}
+        leftToday={left}
         enabled={enabled}
         forAgent={forAgent}
         forName={q.name}

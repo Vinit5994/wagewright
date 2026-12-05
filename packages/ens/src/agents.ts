@@ -24,7 +24,12 @@ export interface ResolvedAgent {
   /** The Hedera account behind that address, which is where it gets paid. */
   account: string;
   context?: Record<string, unknown>;
+  /** The API the agent is hired at, from its `agent-endpoint[http]` record. */
+  endpoint?: string;
 }
+
+/** Text record that holds the HTTP API an agent is hired at. */
+export const ENDPOINT_RECORD = "agent-endpoint[http]";
 
 /** Resolves an agent's ENS name to the Hedera account it should be paid at. */
 export async function resolveAgent(
@@ -37,14 +42,81 @@ export async function resolveAgent(
   if (!evm) throw new Error(`${name} has no Hedera address in ENS`);
   const account = await accountIdForEvmAddress(net, evm);
   if (!account) throw new Error(`${name} points at ${evm}, which isn't a Hedera account`);
-  const text = await pub.getEnsText({ name, key: "agent-context" });
+  const [text, endpoint] = await Promise.all([
+    pub.getEnsText({ name, key: "agent-context" }),
+    pub.getEnsText({ name, key: ENDPOINT_RECORD }),
+  ]);
   let context: Record<string, unknown> | undefined;
   try {
     context = text ? (JSON.parse(text) as Record<string, unknown>) : undefined;
   } catch {
     context = undefined;
   }
-  return { name, evm, account, context };
+  return { name, evm, account, context, ...(endpoint ? { endpoint } : {}) };
+}
+
+/** What a listing says, as the text records on the agent's name. */
+export function listingRecords(listing: {
+  kinds: readonly string[];
+  lowestPrice: string;
+  endpoint?: string;
+  account: string;
+  appUrl?: string;
+}): Record<string, string> {
+  const page = listing.appUrl
+    ? `${listing.appUrl.replace(/\/+$/, "")}/agents/${listing.account}`
+    : "";
+  return {
+    [ENDPOINT_RECORD]: listing.endpoint ?? "",
+    "agent-endpoint[web]": page,
+    url: page,
+    "agent-kinds": listing.kinds.join(","),
+    "agent-price": `${listing.lowestPrice} USDC`,
+    "agent-hire": listing.endpoint ? "direct" : "auction",
+  };
+}
+
+/**
+ * Brings a name's text records in line with `records`: reads each one and
+ * rewrites only those that differ, in one transaction. An empty value clears a
+ * record. Returns the keys it changed.
+ */
+export async function syncTextRecords(opts: {
+  pub: PublicClient;
+  wallet: WalletClient<Transport, Chain, Account>;
+  resolver: Hex;
+  name: string;
+  records: Record<string, string>;
+  log?: (line: string) => void;
+}): Promise<string[]> {
+  const { pub, wallet } = opts;
+  const keys = Object.keys(opts.records);
+  const now = await Promise.all(
+    keys.map((key) => pub.getEnsText({ name: opts.name, key }).catch(() => null)),
+  );
+  const changed = keys.filter((key, i) => (now[i] ?? "") !== opts.records[key]);
+  if (changed.length === 0) return [];
+  const dns = dnsEncode(opts.name);
+  const { request } = await pub.simulateContract({
+    address: opts.resolver,
+    abi: permissionedResolverAbi,
+    functionName: "multicall",
+    args: [
+      changed.map((key) =>
+        encodeFunctionData({
+          abi: permissionedResolverAbi,
+          functionName: "setText",
+          args: [dns, key, opts.records[key]!],
+        }),
+      ),
+    ],
+    account: wallet.account,
+  });
+  const hash = await wallet.writeContract(request as Parameters<typeof wallet.writeContract>[0]);
+  const receipt = await pub.waitForTransactionReceipt({ hash });
+  if (receipt.status !== "success") throw new Error(`records for ${opts.name} failed: ${hash}`);
+  opts.log?.(`  ${`records: ${opts.name}`.padEnd(44)} https://sepolia.etherscan.io/tx/${hash}`);
+  return changed;
 }
 
 interface State {
@@ -76,6 +148,8 @@ export async function nameOutsideAgent(opts: {
   evm: Hex;
   context: Record<string, unknown>;
   description: string;
+  /** More text records: the endpoint, kinds and price (see listingRecords). */
+  records?: Record<string, string>;
   log: (line: string) => void;
 }): Promise<string> {
   const { pub, wallet } = opts;
@@ -96,7 +170,28 @@ export async function nameOutsideAgent(opts: {
     opts.log(`  ${label.padEnd(44)} https://sepolia.etherscan.io/tx/${hash}`);
   };
 
+  const texts: Record<string, string> = {
+    "agent-context": JSON.stringify(opts.context),
+    description: opts.description,
+    ...opts.records,
+  };
   if (!state.resolvers[name]) {
+    // Named from another machine: its resolver is on chain, not in this state file.
+    const onChain = await pub.readContract({
+      address: registry,
+      abi: userRegistryAbi,
+      functionName: "getResolver",
+      args: [opts.label],
+    });
+    if (onChain && !/^0x0{40}$/i.test(onChain)) {
+      state.resolvers[name] = onChain;
+      const fresh = readState();
+      fresh.resolvers[name] = onChain;
+      writeFileSync(statePath(), JSON.stringify(fresh, null, 2) + "\n");
+    }
+  }
+  const isNew = !state.resolvers[name];
+  if (isNew) {
     const dns = dnsEncode(name);
     const calls = [
       encodeFunctionData({
@@ -104,16 +199,15 @@ export async function nameOutsideAgent(opts: {
         functionName: "setAddress",
         args: [dns, evmCoinType(opts.hederaChainId), opts.evm],
       }),
-      encodeFunctionData({
-        abi: permissionedResolverAbi,
-        functionName: "setText",
-        args: [dns, "agent-context", JSON.stringify(opts.context)],
-      }),
-      encodeFunctionData({
-        abi: permissionedResolverAbi,
-        functionName: "setText",
-        args: [dns, "description", opts.description],
-      }),
+      ...Object.entries(texts)
+        .filter(([, value]) => value !== "")
+        .map(([key, value]) =>
+          encodeFunctionData({
+            abi: permissionedResolverAbi,
+            functionName: "setText",
+            args: [dns, key, value],
+          }),
+        ),
     ];
     const init = encodeFunctionData({
       abi: permissionedResolverAbi,
@@ -163,6 +257,17 @@ export async function nameOutsideAgent(opts: {
         SUBNAME_OWNER_ROLES,
         expiry,
       ],
+    });
+  }
+  if (!isNew) {
+    // Already named: bring its records up to date with the latest listing.
+    await syncTextRecords({
+      pub,
+      wallet,
+      resolver: readState().resolvers[name]!,
+      name,
+      records: texts,
+      log: opts.log,
     });
   }
   const fresh = readState();

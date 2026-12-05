@@ -19,6 +19,8 @@ export interface EnsRecord {
   account?: string;
   description?: string;
   context?: Record<string, unknown>;
+  /** How to reach and hire the agent: endpoint, kinds, price and hire records. */
+  records?: [string, string][];
   /** Couldn't reach Sepolia, or the name has no records. */
   error?: string;
 }
@@ -43,17 +45,31 @@ function withTimeout<T>(p: Promise<T>): Promise<T> {
   ]);
 }
 
+/** Text records shown with every name, besides description and agent-context. */
+export const AGENT_RECORDS = [
+  "agent-endpoint[http]",
+  "agent-endpoint[mcp]",
+  "agent-endpoint[web]",
+  "agent-kinds",
+  "agent-price",
+  "agent-hire",
+] as const;
+
 const cache = new Map<string, { at: number; value: Promise<EnsRecord> }>();
 
 async function read(e: Env, name: string): Promise<EnsRecord> {
   const pub = sepoliaClient(e);
   try {
-    const [evm, description, contextText] = await withTimeout(
+    const [evm, description, contextText, ...more] = await withTimeout(
       Promise.all([
         pub.getEnsAddress({ name, coinType: coinType(EVM_CHAIN_ID[e.net.network]) }),
         pub.getEnsText({ name, key: "description" }),
         pub.getEnsText({ name, key: "agent-context" }),
+        ...AGENT_RECORDS.map((key) => pub.getEnsText({ name, key }).catch(() => null)),
       ]),
+    );
+    const records = AGENT_RECORDS.flatMap((key, i): [string, string][] =>
+      more[i] ? [[key, more[i]]] : [],
     );
     let context: Record<string, unknown> | undefined;
     try {
@@ -70,6 +86,7 @@ async function read(e: Env, name: string): Promise<EnsRecord> {
       account: account ?? undefined,
       description: description ?? undefined,
       context,
+      records,
       error: evm ? undefined : "No Hedera address on this name",
     };
   } catch (err) {

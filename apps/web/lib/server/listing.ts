@@ -10,7 +10,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import type { MessageOf } from "@wagewright/core";
 import { EVM_CHAIN_ID } from "@wagewright/hedera";
-import { nameOutsideAgent, resolveAgent } from "@wagewright/ens";
+import { listingRecords, nameOutsideAgent, resolveAgent } from "@wagewright/ens";
 import { topicEntries, type Env } from "./data";
 import { forgetEnsRecord } from "./names";
 
@@ -77,10 +77,13 @@ async function name(e: Env, account: string, profileHash?: string): Promise<Name
   const transport = http(c.SEPOLIA_RPC_URL);
   const pub = createPublicClient({ chain: sepolia, transport }) as PublicClient;
 
+  let already = false;
   try {
     const now = await resolveAgent(pub, e.net, chainId, full);
-    if (now.account === account) return { name: full, already: true };
-    return { error: `${full} already belongs to ${now.account}. List under another name.` };
+    if (now.account !== account)
+      return { error: `${full} already belongs to ${now.account}. List under another name.` };
+    // Already this account's: the records still follow its latest listing.
+    already = true;
   } catch {
     // No address yet: the name is free.
   }
@@ -129,13 +132,20 @@ async function name(e: Env, account: string, profileHash?: string): Promise<Name
       ...(listing.endpoint ? { endpoint: listing.endpoint, hire: "direct, at the endpoint" } : {}),
     },
     description: `Outside agent listed on the ${e.parent} board, ${price}.`,
+    records: listingRecords({
+      kinds: listing.kinds,
+      lowestPrice: listing.lowestPrice,
+      endpoint: listing.endpoint,
+      account,
+      appUrl: c.APP_URL,
+    }),
     log: (line) => {
       const url = line.match(/https:\/\/\S+/)?.[0];
       if (url) txs.push(url);
     },
   });
   forgetEnsRecord(full);
-  return { name: full, txs };
+  return { name: full, txs, ...(already ? { already } : {}) };
 }
 
 /** Names one listed account at a time (one Sepolia wallet), at most once a minute each. */
@@ -150,7 +160,7 @@ export async function nameListedAgent(
   const run = (g.__wwNaming ?? Promise.resolve()).then(async () => {
     try {
       const r = await name(e, account, profileHash);
-      if (r.name && !r.already) namedAt.set(account, Date.now());
+      if (r.name) namedAt.set(account, Date.now());
       return r;
     } catch (err) {
       return {

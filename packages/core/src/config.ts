@@ -87,6 +87,16 @@ export const configSchema = z.object({
     z.coerce.number().int().positive().default(8404),
   ),
   AGENT_SALES_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  /** The gateway's public https address, written on gateway.<parent> in ENS by setup:ens. */
+  GATEWAY_PUBLIC_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
+  /** Most USDC the web Post page may spend from the demo poster in any 24 hours. */
+  WEB_POST_DAILY_CAP: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z
+      .string()
+      .regex(/^\d+(\.\d{1,6})?$/, "a USDC amount like 5 or 2.5")
+      .default("5"),
+  ),
   GATEWAY_MARGIN: z.preprocess(
     (v) => (v === "" ? undefined : v),
     z.coerce.number().nonnegative().max(5).default(0.2),

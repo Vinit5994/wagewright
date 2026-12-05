@@ -31,7 +31,7 @@ import {
   type TopicEntry,
 } from "@wagewright/hedera";
 import { repoRoot } from "./env.js";
-import { nameOutsideAgent, resolveAgent } from "@wagewright/ens";
+import { listingRecords, nameOutsideAgent, resolveAgent } from "@wagewright/ens";
 import { checkLinks } from "./linkcheck.js";
 
 /**
@@ -207,6 +207,12 @@ async function main() {
       note: "A stand-in for another team's agent until one lists itself.",
     },
     description: `Outside agent listed on the ${parent} board: checks every link in a README.`,
+    records: listingRecords({
+      kinds: ["other"],
+      lowestPrice: LIST_PRICE,
+      account: outsiderId,
+      appUrl: cfg.APP_URL,
+    }),
     log: (l) => console.log(l),
   });
 

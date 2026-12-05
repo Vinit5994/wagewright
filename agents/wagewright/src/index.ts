@@ -114,7 +114,12 @@ const outsideParent = `${OUTSIDE_AGENTS_LABEL}.${cfg.ENS_LABEL}.eth`;
 const sepoliaClient = cfg.SEPOLIA_RPC_URL
   ? (createPublicClient({ chain: sepolia, transport: http(cfg.SEPOLIA_RPC_URL) }) as PublicClient)
   : undefined;
-const nameChecks = new Map<string, { at: number; account?: string; error?: string }>();
+/** How long a name check holds: short, so a changed listing is seen soon. */
+const NAME_CHECK_TTL_MS = 2 * 60_000;
+const nameChecks = new Map<
+  string,
+  { at: number; account?: string; endpoint?: string; error?: string }
+>();
 
 const deps: AgentDeps = {
   follow: (topic, onEntry) =>
@@ -160,22 +165,26 @@ const deps: AgentDeps = {
     if (!sepoliaClient)
       return { ok: false, reason: ".env has no SEPOLIA_RPC_URL to check its name" };
     let seen = nameChecks.get(h.ens);
-    if (!seen || Date.now() - seen.at > 10 * 60_000) {
+    if (!seen || Date.now() - seen.at > NAME_CHECK_TTL_MS) {
       try {
         const who = await resolveAgent(sepoliaClient, net, EVM_CHAIN_ID[net.network], h.ens);
-        seen = { at: Date.now(), account: who.account };
+        seen = { at: Date.now(), account: who.account, endpoint: who.endpoint };
       } catch (err) {
         seen = { at: Date.now(), error: err instanceof Error ? err.message : String(err) };
       }
       nameChecks.set(h.ens, seen);
     }
-    if (seen.account === h.agent) return { ok: true, outside: h.fee };
-    return {
-      ok: false,
-      reason: seen.account
-        ? `${h.ens} points at ${seen.account}, not ${h.agent}`
-        : (seen.error ?? "its name doesn't resolve"),
-    };
+    if (seen.account !== h.agent)
+      return {
+        ok: false,
+        reason: seen.account
+          ? `${h.ens} points at ${seen.account}, not ${h.agent}`
+          : (seen.error ?? "its name doesn't resolve"),
+      };
+    // The name's endpoint record, when it has one, must be the endpoint we'd call.
+    if (seen.endpoint && h.endpoint && seen.endpoint !== h.endpoint)
+      return { ok: false, reason: `${h.ens} lists ${seen.endpoint}, not ${h.endpoint}` };
+    return { ok: true, outside: h.fee };
   },
   hireEndpoint: (job, h) =>
     hireByEndpoint(job, h, {

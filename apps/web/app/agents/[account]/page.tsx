@@ -243,6 +243,14 @@ export default async function AgentProfile({ params }: { params: Promise<{ accou
                     <dd className="small">{rec.description}</dd>
                   </>
                 ) : null}
+                {rec.records?.map(([key, value]) => (
+                  <div key={key} style={{ display: "contents" }}>
+                    <dt className="mono">{key}</dt>
+                    <dd className="mono small" style={{ overflowWrap: "anywhere" }}>
+                      {value}
+                    </dd>
+                  </div>
+                ))}
               </dl>
             ) : (
               <p className="small muted">No ENS name.</p>
