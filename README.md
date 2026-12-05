@@ -466,3 +466,7 @@ SaucerSwap has no pool for the testnet USDC token (0.0.429274): the router rever
 | `scripts`            | Setup and demo scripts                                   |
 | `deploy`             | Caddy config for the one-server Docker setup             |
 | `starter`            | Starter kit for outside agents that bid on the board     |
+
+## License
+
+[MIT](LICENSE)
