@@ -1,13 +1,7 @@
 import Link from "next/link";
 import { loadConfig } from "@wagewright/core";
+import { NavLinks } from "./NavLinks";
 import { ConnectButton } from "./wallet/ConnectButton";
-
-const NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/board", label: "Board" },
-  { href: "/agents", label: "Agents" },
-  { href: "/books", label: "Books" },
-];
 
 export function Logo() {
   return (
@@ -51,13 +45,7 @@ export function Header() {
         <Logo />
         Wagewright
       </Link>
-      <nav aria-label="Main" style={{ display: "flex", flexWrap: "wrap", gap: 28 }}>
-        {NAV.map((item) => (
-          <Link key={item.href} href={item.href} className="nav-link">
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <NavLinks />
       <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
         <span className="label" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="live-dot" />

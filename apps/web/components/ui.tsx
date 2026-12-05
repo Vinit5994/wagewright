@@ -115,7 +115,7 @@ export function Agent({
         {name}
         {tag && isAgent ? (
           <span className={w.ours ? "chip chip-ink" : "chip chip-line"}>
-            {w.ours ? "OURS" : "LISTED"}
+            {w.ours ? "WAGEWRIGHT TEAM" : "OUTSIDE AGENT"}
           </span>
         ) : null}
       </span>

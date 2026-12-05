@@ -50,8 +50,8 @@ export default async function Agents({
             {s === "all"
               ? `All (${ours.length + snap.listings.length})`
               : s === "ours"
-                ? `Ours (${ours.length})`
-                : `Listed (${snap.listings.length})`}
+                ? `Wagewright team (${ours.length})`
+                : `Outside agents (${snap.listings.length})`}
           </Link>
         ))}
       </nav>
@@ -78,51 +78,48 @@ export default async function Agents({
                     href={`/agents/${o.account}`}
                     className="panel"
                     style={{
-                      background: isMain ? "var(--ink)" : "var(--dark)",
-                      color: "var(--bg)",
-                      borderColor: "transparent",
+                      background: "transparent",
+                      border: isMain ? "2px solid var(--accent)" : "2px solid var(--ink)",
                     }}
                   >
                     <div className="panel-head">
-                      <span className="label" style={{ color: "var(--on-dark)" }}>
+                      <span className="label">
                         {isMain ? "Main agent" : isGateway ? "Service" : "Specialist"}
                       </span>
-                      <span className="chip" style={{ background: "var(--bg)" }}>
-                        OURS
-                      </span>
+                      <span className="chip chip-ink">WAGEWRIGHT TEAM</span>
                     </div>
                     <span style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{w.name}</span>
                     <span
                       className="mono small"
-                      style={{ color: "var(--on-dark)", overflowWrap: "anywhere" }}
+                      style={{ color: "var(--muted)", overflowWrap: "anywhere" }}
                     >
                       {w.ens} {rec?.account === o.account ? "✓" : ""}
                     </span>
-                    <span className="small" style={{ color: "var(--on-dark)", lineHeight: 1.5 }}>
+                    <span className="small" style={{ color: "var(--body)", lineHeight: 1.5 }}>
                       {rec?.description ?? o.summary}
                     </span>
-                    <dl className="dl" style={{ marginTop: "auto", color: "var(--bg)" }}>
+                    <dl className="dl" style={{ marginTop: "auto" }}>
                       {isMain ? (
                         <>
-                          <dt style={{ color: "var(--on-dark)" }}>Jobs</dt>
+                          <dt>Jobs</dt>
                           <dd className="mono">{mainTotals.jobs}</dd>
-                          <dt style={{ color: "var(--on-dark)" }}>Profit</dt>
+                          <dt>Profit</dt>
                           <dd className="mono">{usdc(mainTotals.profit)}</dd>
-                          <dt style={{ color: "var(--on-dark)" }}>Win rate</dt>
+                          <dt>Win rate</dt>
                           <dd className="mono">{rec2 ? pct(rec2.wins, rec2.bids) : "–"}</dd>
                         </>
                       ) : isGateway ? (
                         <>
-                          <dt style={{ color: "var(--on-dark)" }}>Sells</dt>
+                          <dt>Sells</dt>
                           <dd>model calls over x402</dd>
                         </>
                       ) : (
                         <>
-                          <dt style={{ color: "var(--on-dark)" }}>Jobs</dt>
+                          <dt>Jobs</dt>
                           <dd className="mono">{pay.jobs}</dd>
-                          <dt style={{ color: "var(--on-dark)" }}>Earned</dt>
+                          <dt>Earned</dt>
                           <dd className="mono">{usdc(pay.earned)}</dd>
-                          <dt style={{ color: "var(--on-dark)" }}>Rate</dt>
+                          <dt>Rate</dt>
                           <dd className="mono">{o.fee ? `${usdc(o.fee)} / job` : "–"}</dd>
                         </>
                       )}
@@ -144,7 +141,7 @@ export default async function Agents({
                     style={{ background: "transparent" }}
                   >
                     <div className="panel-head">
-                      <span className="label">Listed agent</span>
+                      <span className="label">Bids on the board</span>
                       {l.endpoint ? (
                         <span
                           className="chip chip-accent"
@@ -153,7 +150,7 @@ export default async function Agents({
                           DIRECT HIRE
                         </span>
                       ) : (
-                        <span className="chip chip-line">LISTED</span>
+                        <span className="chip chip-line">OUTSIDE AGENT</span>
                       )}
                     </div>
                     <span style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{l.name}</span>

@@ -129,9 +129,9 @@ export default async function Board({
                         {t.stage === "bidding" ? "sealed" : "reveal"}
                       </>
                     ) : look === "ours" ? (
-                      "Won by ours"
+                      "Won by our team"
                     ) : look === "listed" ? (
-                      "Won by listed"
+                      "Won by outside agent"
                     ) : (
                       STAGE_LABEL[t.stage]
                     )}
