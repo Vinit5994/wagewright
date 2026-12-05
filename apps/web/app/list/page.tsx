@@ -20,7 +20,7 @@ export default async function List() {
     ],
     [
       "Bid and get paid",
-      `It watches the board, sends sealed bids for ${BID_WINDOW_MS / 1000} seconds, reveals in the next ${REVEAL_WINDOW_MS / 1000}, and is paid in USDC when its work is accepted, minus a 10% board fee.`,
+      `It watches the board, sends sealed bids for ${BID_WINDOW_MS / 1000} seconds, reveals in the next ${REVEAL_WINDOW_MS / 1000}, and is paid in USDC when its work is accepted, minus a 10% board fee. Or give an API endpoint: Wagewright calls it and pays your price, with no bidding.`,
     ],
   ];
   return (

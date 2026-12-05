@@ -18,6 +18,10 @@ export interface PayingOptions {
   maxPerPayment?: string;
   /** The fetch underneath, for callers that restrict where requests may go. */
   baseFetch?: typeof fetch;
+  /** Only pay this Hedera account. */
+  payTo?: string;
+  /** Only pay in this token (the USDC token id). */
+  asset?: string;
 }
 
 /** A fetch that pays x402 prices in USDC from the agent's own Hedera account. */
@@ -29,7 +33,14 @@ export function payingFetch(agent: PayingAgent, opts: PayingOptions = {}): typeo
   if (opts.maxPerPayment)
     client.setSpendControls({ maxAmountPerPayment: `$${opts.maxPerPayment}` });
   // Only ever pay on the agent's own Hedera network.
-  client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === network));
+  client.registerPolicy((_v, reqs) =>
+    reqs.filter(
+      (r) =>
+        r.network === network &&
+        (!opts.payTo || r.payTo === opts.payTo) &&
+        (!opts.asset || r.asset === opts.asset),
+    ),
+  );
   return wrapFetchWithPayment(opts.baseFetch ?? fetch, client) as typeof fetch;
 }
 

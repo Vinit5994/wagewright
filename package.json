@@ -30,6 +30,7 @@
     "job:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run job:demo",
     "check:buy": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run check:buy",
     "hire:demo": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run hire:demo",
+    "hire:direct": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run hire:direct",
     "gas:check": "pnpm --filter \"@wagewright/scripts^...\" build && pnpm --filter @wagewright/scripts run gas:check --"
   },
   "devDependencies": {

@@ -16,6 +16,7 @@ import {
   type TopicMessage,
 } from "@wagewright/core";
 import type { SealedBid } from "@wagewright/board/bidder";
+import { hireMemo } from "./direct.js";
 import type { AgentState } from "./state.js";
 import { auctionResults, bookedTasks, jobsOf, lastStatus, spendsOf, type Job } from "./view.js";
 
@@ -24,6 +25,10 @@ export interface Hire {
   agent: string;
   role: string;
   fee: string;
+  /** Set for an outside agent hired directly at its listed endpoint. */
+  endpoint?: string;
+  /** That agent's ENS name, which must point at `agent`. */
+  ens?: string;
 }
 
 /** The specialists in our fleet, by the kind of job they do. */
@@ -43,6 +48,8 @@ export interface WorkDone {
   problems: string[];
   /** A model call the main agent paid for itself on this job, if any. */
   inference?: { amount: string; tx: string };
+  /** What a directly hired outside agent was paid, if it was. */
+  paid?: { amount: string; tx: string };
 }
 
 /** The specialist's free look at a job before the main agent bids. */
@@ -63,6 +70,10 @@ export interface AgentDeps {
   assess(job: Job, maxTokens: number): Promise<Assessment>;
   /** Hands the job to the specialist and checks what comes back. */
   work(job: Job, hire: Hire, maxTokens: number, attempt: number): Promise<WorkDone>;
+  /** Checks that an outside agent's ENS name points at the account it listed from. */
+  checkName?(hire: Hire): Promise<Assessment>;
+  /** Hires an outside agent at its endpoint, pays it, and keeps its answer. */
+  hireEndpoint?(job: Job, hire: Hire): Promise<WorkDone>;
   /** Pays USDC from the agent; returns the transaction id. */
   pay(to: string, amount: string, memo: string): Promise<string>;
   /** A successful payment the agent already sent with this memo, if any. */
@@ -74,6 +85,8 @@ export interface AgentOptions {
   me: string;
   auctioneer: string;
   hires: Map<TaskKind, Hire>;
+  /** Outside agents it can hire at their endpoints, for kinds its own team doesn't do. */
+  directHires?: () => Map<TaskKind, Hire>;
   /** Accounts that are ours, so income from them is booked as internal. */
   ours: ReadonlySet<string>;
   reserveMicros: bigint;
@@ -142,6 +155,13 @@ export class Wagewright {
     if (this.timer) clearInterval(this.timer);
   }
 
+  /** Its own specialists first, then outside agents hired at their endpoints. */
+  private hiresNow(): Map<TaskKind, Hire> {
+    const all = new Map(this.opts.directHires?.() ?? []);
+    for (const [kind, hire] of this.opts.hires) all.set(kind, hire);
+    return all;
+  }
+
   private nowNs(): bigint {
     return BigInt(this.deps.now() - (this.opts.graceMs ?? 2000)) * 1_000_000n;
   }
@@ -177,10 +197,11 @@ export class Wagewright {
   async tick(): Promise<void> {
     const econ = await this.economics();
     await this.announce(econ);
+    const hires = this.hiresNow();
     const jobs = jobsOf(this.board, {
       me: this.opts.me,
       auctioneer: this.opts.auctioneer,
-      kinds: [...this.opts.hires.keys()],
+      kinds: [...hires.keys()],
       nowNs: this.nowNs(),
       booked: bookedTasks(this.books, this.opts.me),
     });
@@ -190,7 +211,7 @@ export class Wagewright {
       if (wait && wait.sequence > this.lastSeq[wait.topic]) continue;
       this.busy.add(job.taskId);
       try {
-        await this.step(job, econ);
+        await this.step(job, econ, hires);
       } catch (err) {
         const why = String(err instanceof Error ? err.message : err);
         this.note(
@@ -231,9 +252,11 @@ export class Wagewright {
     }
   }
 
-  private async step(job: Job, econ: Economics): Promise<void> {
+  private async step(job: Job, econ: Economics, hires: Map<TaskKind, Hire>): Promise<void> {
     const { taskId } = job;
-    const hire = this.opts.hires.get(job.task.kind)!;
+    // Once a job's work is done, the hire saved with it stands, even if listings change.
+    const hire = this.state.work(taskId)?.hire ?? hires.get(job.task.kind);
+    if (!hire) return;
     const rules = MODE_RULES[econ.mode];
     switch (job.phase) {
       case "can-bid": {
@@ -241,10 +264,25 @@ export class Wagewright {
         if (!rules.bidding) {
           return this.note(taskId, "paused", `job ${taskId}: not bidding, paused at the reserve`);
         }
-        const look = await this.deps.assess(job, rules.maxTokens);
+        if (hire.endpoint && !rules.outsideInputs) {
+          this.state.skip(taskId, "needs an outside hire");
+          return this.log(
+            `job ${taskId}: skipped, it needs an outside hire and the agent is in ${econ.mode} mode`,
+          );
+        }
+        const look = hire.endpoint
+          ? ((await this.deps.checkName?.(hire)) ?? {
+              ok: false as const,
+              reason: "no way to check its ENS name",
+            })
+          : await this.deps.assess(job, rules.maxTokens);
         if (!look.ok) {
           this.state.skip(taskId, look.reason);
-          return this.log(`job ${taskId}: skipped, the ${hire.role} says ${look.reason}`);
+          return this.log(
+            hire.endpoint
+              ? `job ${taskId}: skipped, can't hire ${hire.ens}: ${look.reason}`
+              : `job ${taskId}: skipped, the ${hire.role} says ${look.reason}`,
+          );
         }
         if (toMicros(look.outside) > 0n && !rules.outsideInputs) {
           this.state.skip(taskId, "needs an outside payment");
@@ -252,7 +290,8 @@ export class Wagewright {
             `job ${taskId}: skipped, it needs an outside payment and the agent is in ${econ.mode} mode`,
           );
         }
-        // The specialist's fee covers its own model calls and outside payments.
+        // The specialist's fee covers its own model calls and outside payments; an outside
+        // agent's listed price is all it costs.
         const plan = priceBid(
           job.task.budget,
           { specialistFee: hire.fee, inference: "0", hederaFees: this.opts.hederaFees ?? "0.002" },
@@ -297,8 +336,14 @@ export class Wagewright {
         }
         let done = saved;
         if (!done) {
-          this.log(`job ${taskId}: won at ${job.price} USDC, handing it to the ${hire.role}`);
-          const fresh = await this.deps.work(job, hire, rules.maxTokens || 400, attempts + 1);
+          this.log(
+            hire.endpoint
+              ? `job ${taskId}: won at ${job.price} USDC, hiring ${hire.ens} at ${hire.endpoint}`
+              : `job ${taskId}: won at ${job.price} USDC, handing it to the ${hire.role}`,
+          );
+          const fresh = hire.endpoint
+            ? await this.hireEndpoint(job, hire)
+            : await this.deps.work(job, hire, rules.maxTokens || 400, attempts + 1);
           this.state.countAttempt(taskId);
           if (fresh.problems.length > 0) {
             return this.log(
@@ -310,7 +355,11 @@ export class Wagewright {
         }
         const { sequence } = await this.deps.submit(taskId, done.resultHash);
         this.waitFor.set(taskId, { topic: "board", sequence });
-        return this.log(`job ${taskId}: delivered the ${hire.role}'s result`);
+        return this.log(
+          hire.endpoint
+            ? `job ${taskId}: delivered ${hire.ens}'s answer (paid ${done.paid?.amount ?? hire.fee} USDC)`
+            : `job ${taskId}: delivered the ${hire.role}'s result`,
+        );
       }
 
       case "collect-due":
@@ -326,15 +375,30 @@ export class Wagewright {
     }
   }
 
-  /** After the board pays: pay the specialist once, then book the job. */
+  private async hireEndpoint(job: Job, hire: Hire): Promise<WorkDone> {
+    if (!this.deps.hireEndpoint) return { resultHash: "", problems: ["direct hire is off"] };
+    return this.deps.hireEndpoint(job, hire);
+  }
+
+  /** After the board pays: pay the specialist once (an outside hire is already paid), then book the job. */
   private async collect(job: Job): Promise<void> {
     const { taskId, payout } = job;
     if (!payout) return;
     const work = this.state.work(taskId);
-    const hire = work?.hire ?? this.opts.hires.get(job.task.kind)!;
-    const memo = `Wagewright fee ${taskId}`;
-    const feeTx =
-      (await this.deps.findSent(memo)) ?? (await this.deps.pay(hire.agent, hire.fee, memo));
+    const hire = work?.hire ?? this.hiresNow().get(job.task.kind)!;
+    let feeTx: string;
+    let feeAmount = hire.fee;
+    if (hire.endpoint) {
+      const memo = hireMemo(taskId);
+      feeTx =
+        work?.paid?.tx ??
+        (await this.deps.findSent(memo)) ??
+        (await this.deps.pay(hire.agent, hire.fee, memo));
+      feeAmount = work?.paid?.amount ?? hire.fee;
+    } else {
+      const memo = `Wagewright fee ${taskId}`;
+      feeTx = (await this.deps.findSent(memo)) ?? (await this.deps.pay(hire.agent, hire.fee, memo));
+    }
 
     const income: BookLine[] = [
       {
@@ -345,7 +409,14 @@ export class Wagewright {
       },
     ];
     const costs: BookLine[] = [
-      { what: `${hire.role} fee`.slice(0, 40), amount: hire.fee, tx: feeTx, kind: "internal" },
+      hire.endpoint
+        ? {
+            what: `hired ${hire.ens ?? hire.role}`.slice(0, 40),
+            amount: feeAmount,
+            tx: feeTx,
+            kind: "external",
+          }
+        : { what: `${hire.role} fee`.slice(0, 40), amount: hire.fee, tx: feeTx, kind: "internal" },
     ];
     if (work?.inference) {
       costs.push({
@@ -367,7 +438,7 @@ export class Wagewright {
     });
     this.waitFor.set(taskId, { topic: "books", sequence });
     this.log(
-      `job ${taskId}: paid the ${hire.role} ${hire.fee}, booked income ${payout.amount}, ` +
+      `job ${taskId}: ${hire.endpoint ? `paid ${hire.ens}` : `paid the ${hire.role}`} ${feeAmount}, booked income ${payout.amount}, ` +
         `costs ${fromMicros(costs.reduce((s, c) => s + toMicros(c.amount), 0n))}, profit ${profit} USDC`,
     );
   }

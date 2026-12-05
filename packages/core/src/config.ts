@@ -111,6 +111,14 @@ export const configSchema = z.object({
       .regex(/^\d+(\.\d{1,6})?$/)
       .default("0.5"),
   ),
+  /**
+   * Lets the main agent hire a listed agent whose endpoint is on this computer
+   * (http://localhost), for the direct hire demo. Leave empty normally.
+   */
+  DIRECT_HIRE_LOCAL: z.preprocess(
+    (v) => (v === "" || v === undefined ? false : v === "true" || v === "1"),
+    z.boolean(),
+  ),
   /** Pretend balance for trying the modes without moving money. Leave empty normally. */
   AGENT_BALANCE_OVERRIDE: z.preprocess(
     (v) => (v === "" ? undefined : v),

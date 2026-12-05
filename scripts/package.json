@@ -17,6 +17,7 @@
     "job:demo": "tsx src/job-demo.ts",
     "check:buy": "tsx src/check-buy.ts",
     "hire:demo": "tsx src/hire-demo.ts",
+    "hire:direct": "tsx src/direct-demo.ts",
     "gas:check": "tsx src/gas-check.ts"
   },
   "dependencies": {

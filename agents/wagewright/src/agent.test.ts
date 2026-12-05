@@ -237,3 +237,83 @@ test("a falling balance moves the agent through each mode, announced on the book
   agent.stop();
   assert.deepEqual(modes, ["healthy", "lean", "survival", "paused"]);
 });
+
+test("a kind only an outside agent does: it hires it at its endpoint and books an external cost", async () => {
+  const w = world();
+  const OUT = "0.0.700";
+  const outside = {
+    agent: OUT,
+    role: "linkcheck",
+    fee: "0.05",
+    endpoint: "https://a.example/check",
+    ens: "linkcheck.agents.wagewright.eth",
+  };
+  const hiredAt: string[] = [];
+  w.deps.checkName = async (h) => ({ ok: true, outside: h.fee });
+  w.deps.hireEndpoint = async (job, h) => {
+    hiredAt.push(h.endpoint!);
+    const tx = await w.deps.pay(h.agent, h.fee, `Wagewright hire ${job.taskId}`);
+    return { resultHash: "f".repeat(64), problems: [], paid: { amount: h.fee, tx } };
+  };
+  const logs: string[] = [];
+  const agent = new Wagewright(
+    {
+      me: ME,
+      auctioneer: BOARD,
+      hires: hiresByKind({ README_REVIEWER_ID: README }),
+      directHires: () => new Map([["other", outside]]),
+      ours: new Set([ME, README]),
+      reserveMicros: 1_000_000n,
+      graceMs: 0,
+      log: (l) => logs.push(l),
+    },
+    w.deps,
+    new AgentState(":memory:"),
+  );
+  agent.start();
+  w.add("board", POSTER, {
+    v: 1,
+    type: "task.posted",
+    taskId: "o1",
+    kind: "other",
+    budget: "0.2",
+    deadline: new Date((T0 + 3600) * 1000).toISOString(),
+    poster: POSTER,
+    detailsHash: "c".repeat(64),
+    escrowTx: "0.0.100@1800000000.000000001",
+  });
+  w.advance(2);
+  await agent.tick();
+  w.advance(30);
+  await agent.tick();
+  const revealed = w.topics.board.find((e) => e.message?.type === "bid.revealed")?.message;
+  const price = revealed?.type === "bid.revealed" ? revealed.price : "";
+  assert.ok(price, logs.join("\n"));
+  w.advance(15);
+  w.add("board", BOARD, { v: 1, type: "task.awarded", taskId: "o1", winner: ME, price });
+  await agent.tick();
+  assert.deepEqual(hiredAt, ["https://a.example/check"]);
+  w.add("board", BOARD, {
+    v: 1,
+    type: "payout.sent",
+    taskId: "o1",
+    to: ME,
+    amount: price,
+    payoutTx: "0.0.900@1800000060.000000001",
+    fee: "0",
+    refund: "0",
+    refundTo: POSTER,
+  });
+  await agent.tick();
+  await agent.tick();
+  agent.stop();
+
+  // Paid once, at hire time, and never as a specialist fee.
+  assert.deepEqual(w.payments, [{ to: OUT, amount: "0.05", memo: "Wagewright hire o1" }]);
+  const booked = w.topics.books.find((e) => e.message?.type === "job.booked")?.message;
+  assert.equal(booked?.type === "job.booked" && booked.costs[0]?.kind, "external");
+  assert.equal(
+    booked?.type === "job.booked" && booked.costs[0]?.what,
+    "hired linkcheck.agents.wagewright.eth",
+  );
+});

@@ -108,7 +108,9 @@ async function name(e: Env, account: string, profileHash?: string): Promise<Name
     });
     await pub.waitForTransactionReceipt({ hash });
   }
-  const price = `from ${listing.lowestPrice} USDC`;
+  const price = listing.endpoint
+    ? `${listing.lowestPrice} USDC a job`
+    : `from ${listing.lowestPrice} USDC`;
   await nameOutsideAgent({
     pub,
     wallet,
@@ -124,7 +126,7 @@ async function name(e: Env, account: string, profileHash?: string): Promise<Name
       hedera: { network: c.HEDERA_NETWORK, account },
       pay: "USDC on Hedera, to the account above",
       listed: e.topics.registry,
-      ...(listing.endpoint ? { endpoint: listing.endpoint } : {}),
+      ...(listing.endpoint ? { endpoint: listing.endpoint, hire: "direct, at the endpoint" } : {}),
     },
     description: `Outside agent listed on the ${e.parent} board, ${price}.`,
     log: (line) => {

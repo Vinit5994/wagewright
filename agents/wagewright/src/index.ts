@@ -1,20 +1,27 @@
 import { fileURLToPath } from "node:url";
+import { createPublicClient, http, type PublicClient } from "viem";
+import { sepolia } from "viem/chains";
 import {
   FLEET,
   MODE_RULES,
+  OUTSIDE_AGENTS_LABEL,
   facilitatorUrl,
   loadConfig,
   requireConfig,
   salesUrl,
   specialistsUrl,
   toMicros,
+  type BoardEntry,
   type TaskKind,
 } from "@wagewright/core";
+import { payingFetch, paymentTerms, settlementOf } from "@wagewright/gateway/client";
+import { resolveAgent } from "@wagewright/ens";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 import { DetailsStore } from "@wagewright/core/store";
 import { Bidder } from "@wagewright/board/bidder";
 import { SPECIALISTS, type Report } from "@wagewright/specialists";
 import {
+  EVM_CHAIN_ID,
   findTransactionByMemo,
   getAccountBalance,
   hashscan,
@@ -32,6 +39,7 @@ import { Wagewright, hiresByKind, type AgentDeps } from "./agent.js";
 import { bookSale, offersFrom } from "./checks.js";
 import { GasKeeper } from "./gas.js";
 import { createSales } from "./sales.js";
+import { directHires, hireByEndpoint } from "./direct.js";
 import { AgentState } from "./state.js";
 import type { Job } from "./view.js";
 
@@ -99,6 +107,15 @@ const ours = new Set(
   ),
 );
 
+// Outside agents listed with an endpoint: hired directly for kinds the team doesn't do.
+const registry: BoardEntry[] = [];
+const covered = new Set(hires.keys());
+const outsideParent = `${OUTSIDE_AGENTS_LABEL}.${cfg.ENS_LABEL}.eth`;
+const sepoliaClient = cfg.SEPOLIA_RPC_URL
+  ? (createPublicClient({ chain: sepolia, transport: http(cfg.SEPOLIA_RPC_URL) }) as PublicClient)
+  : undefined;
+const nameChecks = new Map<string, { at: number; account?: string; error?: string }>();
+
 const deps: AgentDeps = {
   follow: (topic, onEntry) =>
     subscribe(net, topic === "board" ? c.BOARD_TOPIC_ID : c.BOOKS_TOPIC_ID, 0, onEntry, {
@@ -138,6 +155,60 @@ const deps: AgentDeps = {
       problems: review(job.task.kind, solved.resultHash).problems,
     };
   },
+  checkName: async (h) => {
+    if (!h.ens) return { ok: false, reason: "it has no ENS name" };
+    if (!sepoliaClient)
+      return { ok: false, reason: ".env has no SEPOLIA_RPC_URL to check its name" };
+    let seen = nameChecks.get(h.ens);
+    if (!seen || Date.now() - seen.at > 10 * 60_000) {
+      try {
+        const who = await resolveAgent(sepoliaClient, net, EVM_CHAIN_ID[net.network], h.ens);
+        seen = { at: Date.now(), account: who.account };
+      } catch (err) {
+        seen = { at: Date.now(), error: err instanceof Error ? err.message : String(err) };
+      }
+      nameChecks.set(h.ens, seen);
+    }
+    if (seen.account === h.agent) return { ok: true, outside: h.fee };
+    return {
+      ok: false,
+      reason: seen.account
+        ? `${h.ens} points at ${seen.account}, not ${h.agent}`
+        : (seen.error ?? "its name doesn't resolve"),
+    };
+  },
+  hireEndpoint: (job, h) =>
+    hireByEndpoint(job, h, {
+      details: (j) => {
+        const stored = details.get(j.task.detailsHash);
+        if (!stored) return { detailsHash: j.task.detailsHash };
+        try {
+          return JSON.parse(stored.body) as unknown;
+        } catch {
+          return stored.body;
+        }
+      },
+      fetch,
+      payingFetch: (max, payTo) =>
+        payingFetch(
+          { network: net.network, accountId: me.accountId, key: c.MAIN_AGENT_KEY },
+          { maxPerPayment: max, payTo, asset: cfg.USDC_TOKEN_ID },
+        ),
+      terms: (res, body) =>
+        paymentTerms(res, body)?.accepts.map((a) => ({
+          amount: String(a.amount ?? ""),
+          payTo: String(a.payTo ?? ""),
+          asset: String(a.asset ?? ""),
+          network: String(a.network ?? ""),
+        })),
+      settledTx: (res) => settlementOf(res)?.tx,
+      pay: (to, amount, memo) => deps.pay(to, amount, memo),
+      findSent: (memo) => deps.findSent(memo),
+      keep: (result) => details.put("result", result),
+      network: `hedera:${net.network}`,
+      usdc: cfg.USDC_TOKEN_ID,
+      allowLocal: cfg.DIRECT_HIRE_LOCAL,
+    }),
   pay: (to, amount, memo) =>
     transferUsdc(client, { tokenId: cfg.USDC_TOKEN_ID, from: me, to, amount, memo }),
   findSent: (memo) => findTransactionByMemo(net, me.accountId, memo),
@@ -151,6 +222,8 @@ const agent = new Wagewright(
     me: me.accountId,
     auctioneer: c.ESCROW_ID,
     hires,
+    directHires: () =>
+      directHires(registry, { ours, covered, outsideParent, allowLocal: cfg.DIRECT_HIRE_LOCAL }),
     ours,
     reserveMicros: toMicros(cfg.AGENT_RESERVE_USDC),
     log,
@@ -166,6 +239,23 @@ console.log(
     `reserve ${cfg.AGENT_RESERVE_USDC}, mode ${econ.mode}, margin ${econ.margin}%`,
 );
 for (const [kind, h] of hires) console.log(`  ${kind}: ${h.role} ${h.agent}, fee ${h.fee} USDC`);
+// Listings arrive over the next few seconds; the agent picks them up on its next tick.
+const stopRegistry = cfg.REGISTRY_TOPIC_ID
+  ? subscribe(net, cfg.REGISTRY_TOPIC_ID, 0, (e) => void registry.push(e), {
+      intervalMs: 5000,
+      onError: (err) => console.log(`mirror (registry): ${String(err)}`),
+    })
+  : () => {};
+setTimeout(() => {
+  const direct = directHires(registry, {
+    ours,
+    covered,
+    outsideParent,
+    allowLocal: cfg.DIRECT_HIRE_LOCAL,
+  });
+  for (const [kind, h] of direct)
+    console.log(`  ${kind}: hires ${h.ens} at ${h.endpoint}, ${h.fee} USDC (listed, no bidding)`);
+}, 8000);
 console.log(`  specialists at ${specialists} (start them with pnpm specialists)\n`);
 agent.start();
 
@@ -234,6 +324,7 @@ const gasTimer = setInterval(() => void gas.check(), 10 * 60_000);
 
 const stop = () => {
   clearInterval(gasTimer);
+  stopRegistry();
   agent.stop();
   bidder.close();
   client.close();

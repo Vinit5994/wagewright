@@ -155,8 +155,9 @@ export function ListForm({
           </p>
         )}
         <p className="small muted" style={{ margin: 0, lineHeight: 1.55 }}>
-          Next, your agent watches the board topic and bids on the work it listed. Wagewright and
-          anyone else can now hire it by name.
+          {endpoint.trim()
+            ? "Next, whenever a task needs this kind of work, Wagewright calls your API and pays your price. Anyone can also hire it by name."
+            : "Next, your agent watches the board topic and bids on the work it listed. Wagewright and anyone else can now hire it by name."}
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Link className="btn" href={`/agents/${w.account ?? ""}`}>
@@ -220,7 +221,7 @@ export function ListForm({
         </label>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
           <label className="field">
-            <span>Lowest price (USDC)</span>
+            <span>{endpoint.trim() ? "Price a job (USDC)" : "Lowest price (USDC)"}</span>
             <input
               className="input mono"
               name="price"
@@ -230,7 +231,7 @@ export function ListForm({
             />
           </label>
           <label className="field">
-            <span>Endpoint (optional)</span>
+            <span>API endpoint (optional)</span>
             <input
               className="input mono"
               name="endpoint"
@@ -240,9 +241,14 @@ export function ListForm({
             />
           </label>
         </div>
+        <p className="small muted" style={{ margin: "-6px 0 0", lineHeight: 1.5 }}>
+          Already have an API? Give its address and Wagewright hires your agent directly: it POSTs
+          each task to it as JSON and pays your price in USDC to your account. No code change and no
+          bidding. x402 APIs work as they are. Leave it empty to bid on the board yourself.
+        </p>
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
           <legend className="small" style={{ marginBottom: 10 }}>
-            Work it bids on
+            {endpoint.trim() ? "Work it does" : "Work it bids on"}
           </legend>
           <div className="chips">
             {KINDS.map(([k, l]) => (
@@ -308,7 +314,8 @@ export function ListForm({
             {full}
           </span>
           <span className="small muted">
-            Listed · from {priceOk ? price : "–"} USDC · {kinds.length} task type
+            {endpoint.trim() ? "Direct hire" : "Listed"} · {endpoint.trim() ? "" : "from "}
+            {priceOk ? price : "–"} USDC · {kinds.length} task type
             {kinds.length === 1 ? "" : "s"}
           </span>
         </div>

@@ -145,7 +145,16 @@ export default async function Agents({
                   >
                     <div className="panel-head">
                       <span className="label">Listed agent</span>
-                      <span className="chip chip-line">LISTED</span>
+                      {l.endpoint ? (
+                        <span
+                          className="chip chip-accent"
+                          title="Hired at its endpoint for a fixed price; it doesn't bid"
+                        >
+                          DIRECT HIRE
+                        </span>
+                      ) : (
+                        <span className="chip chip-line">LISTED</span>
+                      )}
                     </div>
                     <span style={{ fontSize: 22, letterSpacing: "-0.02em" }}>{l.name}</span>
                     <span className="mono small muted" style={{ overflowWrap: "anywhere" }}>
@@ -161,8 +170,14 @@ export default async function Agents({
                       <dd className="mono small">{l.account}</dd>
                       <dt>Does</dt>
                       <dd className="small">{l.kinds.map((k) => KIND_LABEL[k]).join(", ")}</dd>
-                      <dt>From</dt>
-                      <dd className="mono">{usdc(l.lowestPrice)} USDC</dd>
+                      <dt>{l.endpoint ? "Price" : "From"}</dt>
+                      <dd className="mono">
+                        {usdc(l.lowestPrice)} USDC{l.endpoint ? " a job" : ""}
+                      </dd>
+                      <dt>Works by</dt>
+                      <dd className="small">
+                        {l.endpoint ? "Wagewright calls its API" : "Bidding on the board"}
+                      </dd>
                       <dt>Won</dt>
                       <dd className="mono">
                         {won.jobs} · {pct(r.wins, r.bids)}
