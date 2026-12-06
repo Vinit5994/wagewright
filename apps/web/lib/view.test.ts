@@ -377,3 +377,29 @@ test("activityOf: what one account posted, bid on and was paid", () => {
   const nobody = activityOf(tasks, "0.0.777");
   assert.equal(nobody.bids.length + nobody.posted.length + nobody.paid.length, 0);
 });
+
+test("a job booked twice counts its payout once and every real payment", () => {
+  const b = topic();
+  const pay = "0.0.900@1800000001.000000001";
+  const fee1 = "0.0.201@1800000002.000000001";
+  const fee2 = "0.0.201@1800000003.000000001";
+  const booked = (feeTx: string) => ({
+    v: 1 as const,
+    type: "job.booked" as const,
+    jobId: "web-1",
+    taskId: "web-1",
+    income: [{ what: "task payout", amount: "0.2128", tx: pay, kind: "internal" as const }],
+    costs: [{ what: "README Reviewer fee", amount: "0.15", tx: feeTx, kind: "internal" as const }],
+    profit: "0.0628",
+  });
+  b.add(1, MAIN, booked(fee1));
+  b.add(2, MAIN, booked(fee2));
+  b.add(3, MAIN, booked(fee2));
+
+  const jobs = jobsFrom(b.entries, MAIN);
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0]!.income.length, 1, "same payout transaction counts once");
+  assert.equal(jobs[0]!.costs.length, 2, "two different fee transfers both count");
+  assert.equal(jobs[0]!.profit, "-0.0872");
+  assert.equal(totals(jobs).income, "0.2128");
+});

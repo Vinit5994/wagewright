@@ -374,27 +374,49 @@ export const SOURCE_LABEL: Record<JobSource, string> = {
   other: "Other",
 };
 
-/** Jobs the main agent booked, newest first. */
+/**
+ * Jobs the main agent booked, newest first. If the same job was booked twice (two
+ * copies of the agent running at once), the bookings merge into one job: a line
+ * with the same transaction counts once, and a second real payment counts too.
+ */
 export function jobsFrom(books: Entry[], mainAgent: string): JobView[] {
-  const out: JobView[] = [];
-  for (const e of books) {
+  const byId = new Map<string, JobView>();
+  const add = (into: BookLine[], lines: BookLine[]) => {
+    for (const l of lines) {
+      if (!into.some((x) => x.tx === l.tx && x.what === l.what)) into.push(l);
+    }
+  };
+  for (const e of [...books].sort((a, b) => a.sequence - b.sequence)) {
     const m = e.message;
     if (m?.type !== "job.booked" || e.payer !== mainAgent) continue;
-    out.push({
-      jobId: m.jobId,
-      taskId: m.taskId,
-      at: atMs(e),
-      sequence: e.sequence,
-      source: sourceOf(m.jobId, m.taskId),
-      income: m.income,
-      costs: m.costs,
-      incomeMicros: sum(m.income.map((l) => toMicros(l.amount))),
-      costMicros: sum(m.costs.map((l) => toMicros(l.amount))),
-      externalMicros: sum(
-        m.costs.filter((l) => l.kind === "external").map((l) => toMicros(l.amount)),
-      ),
-      profit: m.profit,
-    });
+    const job = byId.get(m.jobId);
+    if (!job) {
+      byId.set(m.jobId, {
+        jobId: m.jobId,
+        taskId: m.taskId,
+        at: atMs(e),
+        sequence: e.sequence,
+        source: sourceOf(m.jobId, m.taskId),
+        income: [...m.income],
+        costs: [...m.costs],
+        incomeMicros: 0n,
+        costMicros: 0n,
+        externalMicros: 0n,
+        profit: m.profit,
+      });
+      continue;
+    }
+    add(job.income, m.income);
+    add(job.costs, m.costs);
+  }
+  const out = [...byId.values()];
+  for (const j of out) {
+    j.incomeMicros = sum(j.income.map((l) => toMicros(l.amount)));
+    j.costMicros = sum(j.costs.map((l) => toMicros(l.amount)));
+    j.externalMicros = sum(
+      j.costs.filter((l) => l.kind === "external").map((l) => toMicros(l.amount)),
+    );
+    j.profit = fromMicros(j.incomeMicros - j.costMicros);
   }
   return out.sort((a, b) => b.sequence - a.sequence);
 }
