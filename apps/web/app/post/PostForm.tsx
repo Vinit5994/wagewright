@@ -126,6 +126,18 @@ export function PostForm(props: {
             </select>
           </label>
         ) : null}
+        {kind === "x402-test" ? (
+          <label className="field">
+            <span>Request body (JSON, POST only, optional)</span>
+            <textarea
+              className="input mono"
+              name="body"
+              rows={3}
+              maxLength={20_000}
+              placeholder='{"messages": [{"role": "user", "content": "Reply with OK."}], "max_tokens": 16}'
+            />
+          </label>
+        ) : null}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
           <label className="field">
             <span>Budget (USDC)</span>

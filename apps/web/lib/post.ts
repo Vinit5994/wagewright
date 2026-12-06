@@ -66,6 +66,17 @@ export function parsePost(form: Record<string, string | undefined>): PostInput |
         return { error: "For an x402 test, give the endpoint's https address." };
       const method = form.method === "POST" ? "POST" : "GET";
       details = { url: target, method };
+      // Endpoints that take a JSON body turn a bodyless call away before asking for payment.
+      const raw = (form.body ?? "").trim();
+      if (raw) {
+        if (method !== "POST") return { error: "Only a POST request takes a body." };
+        if (raw.length > 20_000) return { error: "Keep the request body under 20 KB." };
+        try {
+          details.body = JSON.parse(raw);
+        } catch {
+          return { error: "The request body must be valid JSON." };
+        }
+      }
       break;
     }
     default: {

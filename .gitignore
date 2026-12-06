@@ -15,3 +15,10 @@ data/*.db-*
 data/agent-state.json
 next-env.d.ts
 *.tsbuildinfo
+
+data/
+# Demo video build output
+demo/out/
+*.mp4
+
+demo/

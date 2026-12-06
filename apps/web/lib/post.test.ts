@@ -19,6 +19,32 @@ test("a README review takes a repo or a GitHub link", () => {
   });
 });
 
+test("an x402 test can send a JSON body with a POST", () => {
+  const base = {
+    kind: "x402-test",
+    title: "Pay and check our endpoint",
+    budget: "1",
+    minutes: "60",
+    target: "https://gateway.example/v1/messages",
+    method: "POST",
+  };
+  assert.deepEqual((parsePost(base) as { details: unknown }).details, {
+    url: base.target,
+    method: "POST",
+  });
+  assert.deepEqual(
+    (parsePost({ ...base, body: ' {"max_tokens": 16} ' }) as { details: unknown }).details,
+    {
+      url: base.target,
+      method: "POST",
+      body: { max_tokens: 16 },
+    },
+  );
+  assert.ok("error" in parsePost({ ...base, body: "{not json" }));
+  assert.ok("error" in parsePost({ ...base, method: "GET", body: "{}" }), "GET takes no body");
+  assert.ok("error" in parsePost({ ...base, body: JSON.stringify({ t: "x".repeat(20_000) }) }));
+});
+
 test("bad input is refused before any money moves", () => {
   const base = {
     kind: "ledger-audit",
