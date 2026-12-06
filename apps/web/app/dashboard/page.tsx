@@ -122,9 +122,7 @@ export default async function Dashboard({
         <div className="kpi">
           <span className="label">Costs</span>
           <span className="kpi-value">{usdc(t.costs)}</span>
-          <span className="small muted">
-            {usdc(t.internal)} own team · {usdc(t.external)} outside
-          </span>
+          <span className="small muted">USDC</span>
         </div>
         <div className="kpi kpi-ink">
           <span className="label">Profit</span>
