@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { consensusNs, sealBid, type BoardEntry, type TopicMessage } from "@wagewright/core";
 import {
+  activityOf,
   bidRecord,
   boardPay,
   directory,
@@ -305,4 +306,74 @@ test("usdc shows at least two decimals", () => {
   assert.equal(usdc("+0.5"), "+0.50");
   assert.equal(usdc("-1.2"), "-1.20");
   assert.equal(usdc("0.048000"), "0.048");
+});
+
+test("activityOf: what one account posted, bid on and was paid", () => {
+  const base = {
+    deadline: 0,
+    detailsHash: h,
+    escrowTx: tx,
+    round: 1,
+    bidClose: 0,
+    revealClose: 0,
+    ranking: [],
+    ignored: [],
+    timeline: [],
+  };
+  const tasks = [
+    {
+      ...base,
+      id: "a",
+      kind: "readme-review",
+      budget: "1",
+      poster: POSTER,
+      postedAt: 1,
+      sequence: 1,
+      stage: "paid",
+      bids: [
+        { agent: OUT, commitment: h, sealedAt: 1, price: "0.2" },
+        { agent: README, commitment: h, sealedAt: 1, price: "0.3" },
+      ],
+      winner: { agent: OUT, price: "0.2" },
+      payout: { to: OUT, amount: "0.18", fee: "0.02", refund: "0.8", tx },
+    },
+    {
+      ...base,
+      id: "b",
+      kind: "x402-test",
+      budget: "0.5",
+      poster: OUT,
+      postedAt: 2,
+      sequence: 2,
+      stage: "bidding",
+      bids: [{ agent: README, commitment: h, sealedAt: 2 }],
+    },
+  ] as unknown as Parameters<typeof activityOf>[0];
+
+  const out = activityOf(tasks, OUT);
+  assert.deepEqual(
+    out.posted.map((t) => t.id),
+    ["b"],
+  );
+  assert.equal(out.escrowed, "0.5");
+  assert.deepEqual(
+    out.bids.map((b) => [b.task.id, b.outcome]),
+    [["a", "won"]],
+  );
+  assert.equal(out.wins, 1);
+  assert.equal(out.earned, "0.18");
+
+  const rd = activityOf(tasks, README);
+  assert.deepEqual(
+    rd.bids.map((b) => [b.task.id, b.outcome]),
+    [
+      ["b", "live"],
+      ["a", "lost"],
+    ],
+  );
+  assert.equal(rd.posted.length, 0);
+  assert.equal(rd.earned, "0");
+
+  const nobody = activityOf(tasks, "0.0.777");
+  assert.equal(nobody.bids.length + nobody.posted.length + nobody.paid.length, 0);
 });

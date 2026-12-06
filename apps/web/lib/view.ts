@@ -499,6 +499,54 @@ export function boardPay(tasks: TaskView[], agent: string): EarnRecord {
   };
 }
 
+export type BidOutcome = "won" | "lost" | "live" | "not revealed";
+
+export interface MyBid {
+  task: TaskView;
+  price?: string;
+  outcome: BidOutcome;
+}
+
+export interface Activity {
+  /** Tasks this account posted, newest first. */
+  posted: TaskView[];
+  /** Total budget it put in escrow. */
+  escrowed: string;
+  /** Bids it sealed, newest first. */
+  bids: MyBid[];
+  wins: number;
+  /** Tasks the board paid it for, newest first. */
+  paid: TaskView[];
+  earned: string;
+}
+
+/** Everything one account did on the board: what it posted, bid on and was paid. */
+export function activityOf(tasks: TaskView[], account: string): Activity {
+  const newest = [...tasks].sort((a, b) => b.sequence - a.sequence);
+  const posted = newest.filter((t) => t.poster === account);
+  const bids: MyBid[] = newest.flatMap((t) => {
+    const b = t.bids.find((x) => x.agent === account);
+    if (!b) return [];
+    const outcome: BidOutcome = isLive(t)
+      ? "live"
+      : t.winner?.agent === account
+        ? "won"
+        : b.price === undefined
+          ? "not revealed"
+          : "lost";
+    return [{ task: t, price: b.price, outcome }];
+  });
+  const pay = boardPay(newest, account);
+  return {
+    posted,
+    escrowed: fromMicros(sum(posted.map((t) => toMicros(t.budget)))),
+    bids,
+    wins: bids.filter((b) => b.outcome === "won").length,
+    paid: newest.filter((t) => t.payout?.to === account),
+    earned: pay.earned,
+  };
+}
+
 // ---------- Live feed ----------
 
 export interface FeedItem {

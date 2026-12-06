@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useWallet } from "./WalletProvider";
 
@@ -76,6 +77,9 @@ export function ConnectButton() {
                 </span>
               ) : null}
             </div>
+            <Link href={`/me/${w.account}`} className="btn-outline" onClick={() => setOpen(false)}>
+              My activity
+            </Link>
             <span className="small" style={{ color: "var(--body)" }}>
               Disconnect this wallet?
             </span>
