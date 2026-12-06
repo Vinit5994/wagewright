@@ -19,7 +19,7 @@ export interface PostInput {
 }
 
 /** Budget limit for posts from the web app's demo poster. */
-export const MAX_WEB_BUDGET = "2";
+export const MAX_WEB_BUDGET = "5";
 
 const ACCOUNT = /^\d+\.\d+\.\d+$/;
 const REPO = /^[\w.-]+\/[\w.-]+$/;

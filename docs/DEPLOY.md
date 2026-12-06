@@ -51,7 +51,7 @@ APP_DOMAIN=example.com
 APP_URL=https://example.com
 AGENT_SALES_URL=https://agent.example.com
 GATEWAY_PUBLIC_URL=https://gateway.example.com
-WEB_POST_DAILY_CAP=5       # USDC the Post page may spend from the demo poster per 24 hours
+WEB_POST_DAILY_CAP=20      # USDC the Post page may spend from the demo poster per 24 hours
 LLM_API_KEY=...            # the gateway can't use `ant auth login` inside a container
 DIRECT_HIRE_LOCAL=         # empty: no localhost endpoints on a server
 ```

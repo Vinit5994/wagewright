@@ -22,9 +22,14 @@ test("margin starts at 30, -5 per loss down to 10, +5 per three wins in a row", 
   assert.equal(marginAfter(Array(40).fill("win")), 60);
 });
 
-test("bid is cost plus margin, capped at the budget", () => {
+test("bid is cost plus margin plus a share of the budget left, capped at the budget", () => {
   const healthy = MODE_RULES.healthy;
-  assert.deepEqual(priceBid("1", costs, 30, healthy), { cost: "0.17", margin: 30, bid: "0.221" });
+  // Cost 0.17 + 30% = 0.221, plus 20% of the 0.779 left = 0.3768.
+  assert.deepEqual(priceBid("1", costs, 30, healthy), { cost: "0.17", margin: 30, bid: "0.3768" });
+  // A bigger budget gets a higher bid.
+  assert.equal(priceBid("5", costs, 30, healthy).bid, "1.1768");
+  // After losses the margin is at its floor of 10%: no share, plain cost plus 10%.
+  assert.equal(priceBid("5", costs, 10, healthy).bid, "0.187");
   // Budget between cost +10% and cost +30%: bid the whole budget.
   assert.deepEqual(priceBid("0.2", costs, 30, healthy), { cost: "0.17", margin: 30, bid: "0.2" });
   // Under cost +10%: skip.
@@ -32,9 +37,9 @@ test("bid is cost plus margin, capped at the budget", () => {
 });
 
 test("lean adds 10 points and wants 20%; survival wants 40%; paused never bids", () => {
-  assert.equal(priceBid("1", costs, 30, MODE_RULES.lean).bid, "0.238");
+  assert.equal(priceBid("1", costs, 30, MODE_RULES.lean).bid, "0.4666");
   assert.match(priceBid("0.2", costs, 30, MODE_RULES.lean).skip!, /20%/);
-  assert.equal(priceBid("1", costs, 30, MODE_RULES.survival).bid, "0.238");
+  assert.equal(priceBid("1", costs, 30, MODE_RULES.survival).bid, "0.4666");
   assert.match(priceBid("0.23", costs, 30, MODE_RULES.survival).skip!, /40%/);
   assert.match(
     priceBid("1", { ...costs, outside: "0.05" }, 30, MODE_RULES.survival).skip!,

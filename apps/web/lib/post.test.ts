@@ -29,7 +29,7 @@ test("bad input is refused before any money moves", () => {
     days: "7",
   };
   assert.ok(!("error" in parsePost(base)));
-  assert.ok("error" in parsePost({ ...base, budget: "5" }), "over the cap");
+  assert.ok("error" in parsePost({ ...base, budget: "5.01" }), "over the cap");
   assert.ok("error" in parsePost({ ...base, budget: "0" }));
   assert.ok("error" in parsePost({ ...base, target: "me" }));
   assert.ok("error" in parsePost({ ...base, kind: "nope" }));

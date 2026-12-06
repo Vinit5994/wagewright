@@ -95,7 +95,7 @@ export const configSchema = z.object({
     z
       .string()
       .regex(/^\d+(\.\d{1,6})?$/, "a USDC amount like 5 or 2.5")
-      .default("5"),
+      .default("20"),
   ),
   GATEWAY_MARGIN: z.preprocess(
     (v) => (v === "" ? undefined : v),

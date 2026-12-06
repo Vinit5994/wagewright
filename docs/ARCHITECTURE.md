@@ -84,7 +84,8 @@ paused   : at the reserve    -> stop bidding, keep selling x402 checks, post sta
 
 ```
 cost   = specialist fee + model estimate + Hedera fees + outside inputs
-bid    = min(budget, round2(cost * (1 + margin)))
+costPlus = cost * (1 + margin)
+bid    = min(budget, costPlus + (budget - costPlus) * (margin - 0.10))
 skip   if budget < cost * 1.10
 margin = 30% start, -5 pts after a loss (floor 10%), +5 pts after 3 wins in a row
 ```

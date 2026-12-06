@@ -143,7 +143,10 @@ export interface BidPlan {
 }
 
 /**
- * Prices a job: bid = cost × (1 + margin), capped at the budget. Skips when the
+ * Prices a job. The floor is cost × (1 + margin); on top of it the agent asks for a
+ * share of the budget left over, (margin − 10) points of it, so a bigger budget gets a
+ * higher bid. Losses lower the margin and the share with it (none at 10%), wins raise
+ * both. Never above the budget. Skips when the
  * budget can't cover cost plus the mode's minimum margin, when the agent is paused,
  * or when the job needs outside inputs the mode doesn't allow.
  */
@@ -169,7 +172,10 @@ export function priceBid(
   if (budgetMicros < floor) {
     return { cost, margin, skip: `budget ${budget} under cost ${cost} + ${rules.minMargin}%` };
   }
-  const wanted = (costMicros * BigInt(100 + margin)) / 100n;
+  const costPlus = (costMicros * BigInt(100 + margin)) / 100n;
+  const room = budgetMicros > costPlus ? budgetMicros - costPlus : 0n;
+  const share = BigInt(Math.max(0, margin - MIN_MARGIN));
+  const wanted = costPlus + (room * share) / 100n;
   const bid = wanted < budgetMicros ? wanted : budgetMicros;
   return { cost, margin, bid: fromMicros(bid > 0n ? bid : 1n) };
 }
