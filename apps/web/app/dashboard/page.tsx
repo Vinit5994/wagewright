@@ -6,6 +6,7 @@ import { Agent, AccountLink, Ago, Amt, Notice, PageHead, TopicLink } from "@/com
 import { balanceOf, snapshot } from "@/lib/server/data";
 import {
   RANGES,
+  who,
   bidRecord,
   boardPay,
   feedFrom,
@@ -47,6 +48,7 @@ export default async function Dashboard({
   const margin = (record?.margin ?? 30) + bonus;
   const tasksById = new Map(snap.tasks.map((x) => [x.id, x]));
   const feed = feedFrom(snap, snap.dir, 10);
+  const mainEns = e.mainAgent ? (who(snap.dir, e.mainAgent).ens ?? e.parent) : undefined;
   const specialists = e.fleet.ours.filter((o) => o.fee !== null);
 
   return (
@@ -73,6 +75,19 @@ export default async function Dashboard({
             {e.mainAgent ? (
               <span>
                 account <AccountLink net={e.net} id={e.mainAgent} />
+                {mainEns ? (
+                  <>
+                    {" · "}
+                    <a
+                      className="link mono"
+                      href={`https://sepolia.app.ens.domains/${mainEns}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {mainEns}
+                    </a>
+                  </>
+                ) : null}
               </span>
             ) : null}
             {e.topics.books ? (
