@@ -7,7 +7,8 @@
     "auditor.wagewright.eth": "0x9Bb7E771977250bD48c9eBBdD5CFD3879CA65AFA",
     "x402.wagewright.eth": "0x2c72242627424FeB2Fb559BBcf88832DaB78582b",
     "readme.wagewright.eth": "0xC7A34aF5CA4eccd967eF237B64Df204B924b6517",
-    "gateway.wagewright.eth": "0x3e40DD0dDc6438dD1B4b05C6Fb207802048D9f8B"
+    "gateway.wagewright.eth": "0x3e40DD0dDc6438dD1B4b05C6Fb207802048D9f8B",
+    "linkcheck.agents.wagewright.eth": "0xB6B758323104750565d30F377444C10E0cF21851"
   },
   "registries": {
     "wagewright.eth": "0x11aF04Ca17ec354250144499E6A3cBcE10BF8357",
@@ -18,7 +19,8 @@
     "x402.wagewright.eth": true,
     "readme.wagewright.eth": true,
     "gateway.wagewright.eth": true,
-    "agents.wagewright.eth": true
+    "agents.wagewright.eth": true,
+    "linkcheck.agents.wagewright.eth": true
   },
   "records": {
     "wagewright.eth": true,

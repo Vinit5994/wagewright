@@ -41,6 +41,11 @@
       "id": "0.0.11725217",
       "evm": "0x7720052a0e7ee02cd26e164f32b278b51876fa4f",
       "hashscan": "https://hashscan.io/testnet/account/0.0.11725217"
+    },
+    "demo_outsider": {
+      "id": "0.0.11732980",
+      "evm": "0x233eace175530b43fb42f63005dec3a6e8ac8c4f",
+      "hashscan": "https://hashscan.io/testnet/account/0.0.11732980"
     }
   },
   "topics": {
