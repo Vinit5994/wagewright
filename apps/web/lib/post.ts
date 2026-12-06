@@ -1,12 +1,4 @@
-import {
-  TASK_KINDS,
-  consensusNs,
-  fromMicros,
-  isAmount,
-  toMicros,
-  type BoardEntry,
-  type TaskKind,
-} from "@wagewright/core";
+import { TASK_KINDS, isAmount, toMicros, type TaskKind } from "@wagewright/core";
 
 /** What a visitor fills in on the Post page, checked before any money moves. */
 export interface PostInput {
@@ -18,7 +10,7 @@ export interface PostInput {
   for?: string;
 }
 
-/** Budget limit for posts from the web app's demo poster. */
+/** Budget limit for a task posted from the web app (testnet). */
 export const MAX_WEB_BUDGET = "5";
 
 const ACCOUNT = /^\d+\.\d+\.\d+$/;
@@ -89,28 +81,4 @@ export function parsePost(form: Record<string, string | undefined>): PostInput |
   if (forAgent && !ACCOUNT.test(forAgent))
     return { error: "A direct hire needs the agent's Hedera account." };
   return { kind, title, budget, minutes, details, ...(forAgent ? { for: forAgent } : {}) };
-}
-
-const DAY_NS = 24n * 3600n * 1_000_000_000n;
-
-/**
- * USDC the web Post page has put up from the demo poster in the 24 hours before
- * nowMs: the budgets of web-posted tasks on the board sent by that account.
- */
-export function spentToday(entries: BoardEntry[], poster: string, nowMs: number): bigint {
-  const since = BigInt(nowMs) * 1_000_000n - DAY_NS;
-  let total = 0n;
-  for (const e of entries) {
-    const m = e.message;
-    if (!m || m.type !== "task.posted" || e.payer !== poster) continue;
-    if (!m.taskId.startsWith("web-") || consensusNs(e.consensusAt) < since) continue;
-    if (isAmount(m.budget)) total += toMicros(m.budget);
-  }
-  return total;
-}
-
-/** What is left of the daily cap, never below zero, as a USDC string. */
-export function leftToday(cap: string, spent: bigint): string {
-  const left = toMicros(cap) - spent;
-  return fromMicros(left > 0n ? left : 0n);
 }

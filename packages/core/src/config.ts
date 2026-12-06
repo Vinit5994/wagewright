@@ -89,13 +89,19 @@ export const configSchema = z.object({
   AGENT_SALES_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
   /** The gateway's public https address, written on gateway.<parent> in ENS by setup:ens. */
   GATEWAY_PUBLIC_URL: z.preprocess((v) => (v === "" ? undefined : v), z.string().url().optional()),
-  /** Most USDC the web Post page may spend from the demo poster in any 24 hours. */
-  WEB_POST_DAILY_CAP: z.preprocess(
-    (v) => (v === "" ? undefined : v),
-    z
-      .string()
-      .regex(/^\d+(\.\d{1,6})?$/, "a USDC amount like 5 or 2.5")
-      .default("20"),
+  /**
+   * The builder's own accounts (comma separated), such as a personal wallet used to
+   * post test tasks. Money from them is booked as internal, never as outside revenue.
+   */
+  OWN_ACCOUNTS: z.preprocess(
+    (v) =>
+      v === "" || v === undefined
+        ? []
+        : String(v)
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean),
+    z.array(z.string().regex(/^\d+\.\d+\.\d+$/, "a Hedera account id like 0.0.12345")),
   ),
   GATEWAY_MARGIN: z.preprocess(
     (v) => (v === "" ? undefined : v),

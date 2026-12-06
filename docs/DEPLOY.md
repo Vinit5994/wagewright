@@ -51,7 +51,7 @@ APP_DOMAIN=example.com
 APP_URL=https://example.com
 AGENT_SALES_URL=https://agent.example.com
 GATEWAY_PUBLIC_URL=https://gateway.example.com
-WEB_POST_DAILY_CAP=20      # USDC the Post page may spend from the demo poster per 24 hours
+OWN_ACCOUNTS=0.0.xxxx      # your own wallet(s): tasks posted from them count as internal, not outside revenue
 LLM_API_KEY=...            # the gateway can't use `ant auth login` inside a container
 DIRECT_HIRE_LOCAL=         # empty: no localhost endpoints on a server
 ```

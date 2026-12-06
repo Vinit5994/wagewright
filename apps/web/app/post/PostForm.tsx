@@ -1,7 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { postTask, type PostState } from "./actions";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useWallet } from "@/components/wallet/WalletProvider";
+import { prepareWalletPost, walletPostedMessage, type WalletPost } from "./actions";
+
+const errText = (err: unknown) =>
+  (err instanceof Error ? err.message : String(err)).split("\n")[0]!.slice(0, 200);
 
 const KINDS = [
   {
@@ -32,21 +37,96 @@ const KINDS = [
 
 export function PostForm(props: {
   maxBudget: string;
-  dailyCap: string;
-  leftToday?: string;
   enabled: boolean;
   forAgent?: string;
   forName?: string;
   defaultKind?: string;
 }) {
-  const [state, action, pending] = useActionState<PostState, FormData>(postTask, {});
   const [kind, setKind] = useState<string>(props.defaultKind ?? "readme-review");
   const [budget, setBudget] = useState("0.5");
   const k = KINDS.find((x) => x.kind === kind) ?? KINDS[0];
+  const w = useWallet();
+  const router = useRouter();
+  const fromWallet = w.status === "connected" && !!w.account;
+  const [walletStep, setWalletStep] = useState<string>();
+  const [walletError, setWalletError] = useState<string>();
+  const busy = !!walletStep || w.status === "connecting";
+  const error = walletError ?? (fromWallet ? undefined : w.error);
+
+  /** The connected wallet pays the budget into escrow, then sends task.posted itself. */
+  async function postFromWallet(ev: React.FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    setWalletError(undefined);
+    if (!fromWallet) return void w.connect();
+    const account = w.account;
+    const signer = w.signer();
+    if (!account || !signer) return setWalletError("Connect your wallet first.");
+    const form = Object.fromEntries(
+      [...new FormData(ev.currentTarget).entries()].map(([key, v]) => [key, String(v)]),
+    );
+    setWalletStep("Checking the task…");
+    const p: WalletPost = await prepareWalletPost(form, account).catch(
+      (err: unknown): WalletPost => ({ error: errText(err) }),
+    );
+    if (p.error || !p.taskId) {
+      setWalletStep(undefined);
+      return setWalletError(p.error ?? "Couldn't prepare the task.");
+    }
+    const { TransferTransaction, TopicMessageSubmitTransaction } =
+      await import("@hiero-ledger/sdk");
+
+    setWalletStep("Approve the escrow payment in your wallet…");
+    let escrowTx: string;
+    try {
+      const micros = Number(p.micros);
+      const t = new TransferTransaction()
+        .addTokenTransfer(p.usdc!, account, -micros)
+        .addTokenTransfer(p.usdc!, p.escrow!, micros)
+        .setTransactionMemo(p.memo!);
+      await t.freezeWithSigner(signer);
+      const res = await t.executeWithSigner(signer);
+      const receipt = await res.getReceiptWithSigner(signer);
+      if (receipt.status.toString() !== "SUCCESS")
+        throw new Error(`Hedera said ${receipt.status.toString()}`);
+      escrowTx = res.transactionId.toString();
+    } catch (err) {
+      setWalletStep(undefined);
+      return setWalletError(
+        `The escrow payment didn't go through: ${errText(err)}. Your account needs test USDC (token ${p.usdc}).`,
+      );
+    }
+
+    setWalletStep("Approve the task message in your wallet…");
+    try {
+      const built = await walletPostedMessage({
+        taskId: p.taskId,
+        kind: p.kind!,
+        budget: p.budget!,
+        deadline: p.deadline!,
+        poster: account,
+        detailsHash: p.detailsHash!,
+        escrowTx,
+        ...(p.for ? { for: p.for } : {}),
+      });
+      if (!built.message) throw new Error(built.error ?? "Couldn't build the task message.");
+      const t = new TopicMessageSubmitTransaction().setTopicId(p.topic!).setMessage(built.message);
+      await t.freezeWithSigner(signer);
+      const res = await t.executeWithSigner(signer);
+      const receipt = await res.getReceiptWithSigner(signer);
+      if (receipt.status.toString() !== "SUCCESS")
+        throw new Error(`Hedera said ${receipt.status.toString()}`);
+    } catch (err) {
+      setWalletStep(undefined);
+      return setWalletError(
+        `The budget is in escrow (${escrowTx}) but the task wasn't posted: ${errText(err)}.`,
+      );
+    }
+    router.push(`/board/${p.taskId}`);
+  }
 
   return (
     <form
-      action={action}
+      onSubmit={postFromWallet}
       className="grid-2"
       style={{ gridTemplateColumns: "minmax(0, 1.5fr) minmax(0, 1fr)" }}
     >
@@ -186,25 +266,29 @@ export function PostForm(props: {
           <button
             type="submit"
             className="btn btn-accent"
-            disabled={pending || !props.enabled}
+            disabled={busy || !props.enabled}
             style={{ justifyContent: "center", border: 0, cursor: "pointer" }}
           >
-            {pending ? "Posting…" : "Pay and post"}
+            {walletStep ??
+              (w.status === "connecting"
+                ? "Connecting…"
+                : fromWallet
+                  ? `Pay from ${w.account} and post`
+                  : "Connect wallet to post")}
           </button>
-          {state.error ? (
+          {error ? (
             <p
               role="alert"
               className="small"
               style={{ margin: 0, color: "var(--accent)", lineHeight: 1.5 }}
             >
-              {state.error}
+              {error}
             </p>
           ) : null}
           <p className="small muted" style={{ margin: 0, lineHeight: 1.5 }}>
-            Testnet demo: this page posts from the demo poster account and pays with its test USDC,
-            up to {props.maxBudget} USDC a task and {props.dailyCap} USDC a day
-            {props.leftToday !== undefined ? ` (${props.leftToday} USDC left today)` : ""}. Posting
-            from your own wallet isn&apos;t wired in yet.
+            {fromWallet
+              ? `Your wallet pays the budget into escrow and posts the task from ${w.account}. Unspent budget comes back to the same account. Testnet USDC only, up to ${props.maxBudget} a task.`
+              : "Connect a Hedera wallet to post. It pays the budget into escrow and posts the task from your own account."}
           </p>
         </div>
         <div className="panel">

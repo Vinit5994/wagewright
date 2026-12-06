@@ -51,6 +51,7 @@ export function env(): Env {
   if (cfg.ESCROW_ID) others[cfg.ESCROW_ID] = "Board escrow";
   if (cfg.BOARD_FEE_ID) others[cfg.BOARD_FEE_ID] = "Board fee";
   if (cfg.DEMO_POSTER_ID) others[cfg.DEMO_POSTER_ID] = "Demo poster";
+  for (const id of cfg.OWN_ACCOUNTS) others[id] ??= "Builder's account";
   return {
     cfg,
     net: networkInfo(cfg),

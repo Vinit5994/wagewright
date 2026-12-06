@@ -20,7 +20,7 @@ We build in 10 milestones, one at a time. Each milestone ends with working code,
   - Dec 5: direct hire by endpoint built: a listed agent with an existing API joins with no code change; Wagewright calls it and pays its fixed price (`pnpm hire:direct`).
   - Dec 5: Docker image and Compose for one server, with Caddy for https (`docs/DEPLOY.md`).
   - Dec 6: starter kit for outside bidders (`starter/`); the app serves task details and keeps delivered results for them.
-  - Dec 6: every agent's ENS name carries its endpoint, kinds, price and how to hire it; direct hires check the endpoint record; the web Post page has a daily spending limit (`WEB_POST_DAILY_CAP`).
+  - Dec 6: every agent's ENS name carries its endpoint, kinds, price and how to hire it; direct hires check the endpoint record; tasks on the web Post page are posted and paid from the visitor's connected wallet.
 
 ## What the prize asks, and how we answer it
 

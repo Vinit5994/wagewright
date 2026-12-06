@@ -102,9 +102,12 @@ function review(kind: TaskKind, resultHash: string): { report?: Report; problems
 const ids = cfg as unknown as Record<string, string | undefined>;
 const hires = hiresByKind(ids);
 const ours = new Set(
-  [...FLEET.map((m) => ids[`${m.envPrefix}_ID`]), cfg.DEMO_POSTER_ID, cfg.ESCROW_ID].filter(
-    (id): id is string => !!id,
-  ),
+  [
+    ...FLEET.map((m) => ids[`${m.envPrefix}_ID`]),
+    cfg.DEMO_POSTER_ID,
+    cfg.ESCROW_ID,
+    ...cfg.OWN_ACCOUNTS,
+  ].filter((id): id is string => !!id),
 );
 
 // Outside agents listed with an endpoint: hired directly for kinds the team doesn't do.
